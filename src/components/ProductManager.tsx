@@ -98,7 +98,8 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
       window.alert('이미 있는 제품입니다.');
       return;
     }
-    onChange([...products, { name, color: draftColor }]);
+    // 새 제품은 지금부터 판매 — 기존 주문 품목이 새 제품으로 잘못 잡히지 않게
+    onChange([...products, { name, color: draftColor, since: Date.now() }]);
     setDraft('');
     const nextIdx =
       (PRODUCT_COLOR_PALETTE.findIndex((c) => sameColor(c, draftColor)) + 1) %
@@ -111,10 +112,26 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
       window.alert('제품을 최소 1개 이상 남겨 주세요.');
       return;
     }
-    if (!window.confirm(`「${name}」을(를) 목록에서 삭제할까요?`)) {
+    const cur = products.find((p) => p.name === name);
+    if (cur && !cur.retiredAt) {
+      // 바로 지우면 이 제품이 들어간 기존 주문 금액·제작 통계가 깨지므로 먼저 「판매 중지」로 숨김
+      if (!window.confirm(`「${name}」을(를) 판매 중지할까요?\n새 주문 화면·주문 페이지에서 숨기고, 기존 주문은 그대로 이 제품·가격으로 남아요.`)) return;
+      onChange(products.map((p) => (p.name === name ? { ...p, retiredAt: Date.now() } : p)));
+      return;
+    }
+    if (!window.confirm(`「${name}」을(를) 목록에서 완전히 삭제할까요?\n이 제품이 들어간 기존 주문은 금액·제작 통계에서 빠질 수 있어요.`)) {
       return;
     }
     onChange(products.filter((p) => p.name !== name));
+  }
+
+  function resumeProduct(name: string) {
+    onChange(products.map((p) => {
+      if (p.name !== name) return p;
+      const next = { ...p };
+      delete next.retiredAt;
+      return next;
+    }));
   }
 
   function startRename(name: string) {
@@ -134,10 +151,30 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
       window.alert('이미 있는 제품입니다.');
       return;
     }
-    onChange(
-      products.map((p) => (p.name === renaming ? { ...p, name: next } : p)),
+    if (next === renaming) {
+      setRenaming(null);
+      return;
+    }
+    // 기본: 옛 이름은 판매 중지로 남기고 새 이름을 새 제품으로 — 기존 주문 품목·금액이 바뀌지 않음
+    const keepOld = window.confirm(
+      `기존 주문은 「${renaming}」 그대로 두고, 「${next}」 을(를) 새 제품으로 추가할까요? (권장)\n\n취소를 누르면 이름만 바꿔요 — 기존 주문 품목이 다른 제품으로 잡혀 금액이 바뀔 수 있어요.`,
     );
-    renameProductImage(renaming, next);
+    if (keepOld) {
+      const now = Date.now();
+      const out: Product[] = [];
+      for (const p of products) {
+        if (p.name !== renaming) { out.push(p); continue; }
+        const fresh: Product = { ...p, name: next, since: now };
+        delete fresh.retiredAt;
+        out.push(fresh, { ...p, retiredAt: now });
+      }
+      onChange(out);
+    } else {
+      onChange(
+        products.map((p) => (p.name === renaming ? { ...p, name: next } : p)),
+      );
+      renameProductImage(renaming, next);
+    }
     setRenaming(null);
     setRenameValue('');
   }
@@ -246,7 +283,7 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
       <p className="hint">
         주문 내용에 쓸 제품 목록을 추가·이름 변경·색상·삭제·순서 변경할 수 있습니다.
         제품마다 <b>판매가(1개)</b>와 <b>필라멘트 소모량(1개, g)</b>을 입력하면 주문 금액과 필라멘트 차감이 자동 계산됩니다.
-        이 기기에만 저장됩니다. 삭제해도 기존 주문의 내용 문자열은 유지됩니다.
+        기존 주문은 주문할 때의 단가가 고정돼서 판매가를 바꿔도 그대로예요. 이름 변경·판매 중지도 기존 주문은 옛 제품·가격 그대로 남아요.
       </p>
 
       <ul className="source-manager-list">
@@ -299,7 +336,10 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
                   aria-label="제품 이름 변경"
                 />
               ) : (
-                <span className="source-manager-name">{name}</span>
+                <span className="source-manager-name">
+                  {name}
+                  {product.retiredAt ? <em className="pm-retired"> · 판매 중지(기존 주문용)</em> : null}
+                </span>
               )}
               <div className="source-manager-actions">
                 <button
@@ -349,12 +389,17 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
                     이름
                   </button>
                 )}
+                {product.retiredAt ? (
+                  <button type="button" className="btn btn-ghost source-mgr-btn" onClick={() => resumeProduct(name)}>
+                    판매 재개
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   className="btn btn-danger-ghost source-mgr-btn"
                   onClick={() => removeProduct(name)}
                 >
-                  삭제
+                  {product.retiredAt ? '삭제' : '판매 중지'}
                 </button>
               </div>
               <div className="product-numbers">

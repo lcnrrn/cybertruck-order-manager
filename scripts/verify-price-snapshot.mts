@@ -19,3 +19,61 @@ const names = b.groups.flatMap((g) => g.options.map((o) => o.name));
 ok('buyer list follows app', names.join('|') === `휴대폰 마운트 거치대|DC콤보+J1772 거치대|${BELT}|스타링크 거치대`);
 ok('buyer price live', b.groups.flatMap((g) => g.options).find((o) => o.name === BELT)!.price === 7000 && b.shipping.price === 5000);
 ok('fallback', buildCatalog(null).groups.length > 5);
+
+// ── 손잡이 커버 분할: 기존 주문은 세트(2만 원) 그대로, 새 주문만 앞/뒤 ──
+const {
+  HANDLE_COVER_SET,
+  HANDLE_COVER_FRONT,
+  HANDLE_COVER_REAR,
+  migrateHandleCovers,
+  parseItemsAgainstCatalog,
+  registerProductLife,
+  scoreCatalogMatch,
+} = await import('../src/products.ts');
+const { parseOrderProducts, orderAmount, orderGrams, orderMinutes } = await import('../src/production.ts');
+
+const setColor = { bg: '#713f12', border: '#eab308', text: '#fef08a' };
+const oldCat = [
+  { name: HANDLE_COVER_SET, color: setColor, price: 20000, grams: 391, minutes: 303, filaments: [{ typeId: 'default', grams: 391 }] },
+  { name: '우체국 택배', color: setColor, price: 4500, grams: 0 },
+  { name: '안전벨트 클립 (뒷자석 3개)', color: setColor, price: 7000, grams: 9, minutes: 38 },
+];
+const migrated = migrateHandleCovers(oldCat)!;
+registerProductLife(migrated);
+ok('migration adds front+rear and retires set',
+  migrated.some((p) => p.name === HANDLE_COVER_FRONT && p.price === 10000 && p.since) &&
+  migrated.some((p) => p.name === HANDLE_COVER_REAR && p.price === 10000 && p.since) &&
+  migrated.find((p) => p.name === HANDLE_COVER_SET)!.retiredAt! > 0);
+ok('half print/filament', (() => {
+  const f = migrated.find((p) => p.name === HANDLE_COVER_FRONT)!;
+  const r = migrated.find((p) => p.name === HANDLE_COVER_REAR)!;
+  return f.grams === 195.5 && r.grams === 195.5 && (f.minutes || 0) + (r.minutes || 0) === 303;
+})());
+ok('idempotent migrate', migrateHandleCovers(migrated) === null);
+
+const catNames = migrated.map((p) => p.name);
+const oldAt = 1_700_000_000_000; // 분할 전
+const newAt = Date.now();
+const oldItems = `${HANDLE_COVER_SET} / 우체국 택배`;
+const oldShort = '손잡이 커버 / 우체국 택배';
+const oldOrder = { items: oldItems, createdAt: oldAt, status: '완료' as const, id: '1', name: '옛', address: '', phone: '', priority: false, updatedAt: oldAt };
+const oldShortOrder = { ...oldOrder, items: oldShort };
+ok('old set items still match set', parseOrderProducts(oldItems, catNames, oldAt).products.map((p) => p.name).join() === HANDLE_COVER_SET);
+ok('old short name still matches set, not front/rear', parseOrderProducts(oldShort, catNames, oldAt).products.map((p) => p.name).join() === HANDLE_COVER_SET);
+ok('old amount unchanged (20000+4500)', orderAmount(oldOrder, migrated) === 24500 && orderAmount(oldShortOrder, migrated) === 24500);
+ok('old grams/minutes unchanged', orderGrams(oldOrder, migrated) === 391 && orderMinutes(oldOrder, migrated) === 303);
+ok('raising set price does not change snapshotted old order', (() => {
+  const snap = snapshotPrices(oldOrder, oldCat)!;
+  const raised = migrated.map((p) => p.name === HANDLE_COVER_SET ? { ...p, price: 1 } : p);
+  return autoOrderAmount({ ...oldOrder, prices: snap }, raised) === 24500;
+})());
+ok('new order can pick front/rear', (() => { const s = parseItemsAgainstCatalog('손잡이커버(앞자리) / 손잡이커버(뒷자리) / 우체국 택배', migrated, newAt).selected; return s.includes(HANDLE_COVER_FRONT) && s.includes(HANDLE_COVER_REAR) && !s.includes(HANDLE_COVER_SET); })());
+ok('alias 손잡이 커버 1set → 앞자리 (새 주문)', parseItemsAgainstCatalog('손잡이 커버 1set', migrated, newAt).selected.join() === HANDLE_COVER_FRONT);
+ok('new paste of set name does not become front/rear', !parseItemsAgainstCatalog(HANDLE_COVER_SET, migrated, newAt).selected.some((n) => n === HANDLE_COVER_FRONT || n === HANDLE_COVER_REAR));
+ok('retired hidden from buyer catalog', !buildCatalog(migrated.map((p) => ({ name: p.name, price: p.price || 0, retired: !!p.retiredAt }))).groups.some((g) => g.options.some((o) => o.name === HANDLE_COVER_SET)));
+ok('buyer shows front and rear', (() => {
+  const buyerNames = buildCatalog(migrated.map((p) => ({ name: p.name, price: p.price || 0, retired: !!p.retiredAt }))).groups.flatMap((g) => g.options.map((o) => o.name));
+  return buyerNames.includes(HANDLE_COVER_FRONT) && buyerNames.includes(HANDLE_COVER_REAR);
+})());
+ok('alias score', scoreCatalogMatch('손잡이 커버 1set', HANDLE_COVER_FRONT) === 99);
+console.log('handle-cover split tests ok');

@@ -1,6 +1,6 @@
 import { markSettingChanged as _markProd } from './settingsMeta';
 import type { Order } from './types';
-import { scoreCatalogMatch, stripItemPrices, type Product, type ProductPart } from './products';
+import { nameAvailableAt, scoreCatalogMatch, stripItemPrices, type Product, type ProductPart } from './products';
 
 export const SHIPPING_NAME = '우체국 택배';
 
@@ -55,6 +55,10 @@ function charOverlap(a: string, b: string): number {
 }
 
 export function matchProduct(text: string, names: string[]): string | null {
+  return matchProductRaw(text, names);
+}
+
+function matchProductRaw(text: string, names: string[]): string | null {
   let best: string | null = null;
   let bestScore = 0;
   for (const n of names) {
@@ -68,10 +72,19 @@ export function matchProduct(text: string, names: string[]): string | null {
 }
 
 /** Parse order items into catalog products (with qty) + unmatched texts. */
+/**
+ * at = 주문 접수 시각(createdAt). 그 시각에 판매하던 제품으로만 매칭 —
+ * 나중에 추가한 제품(since)은 옛 주문에 안 붙고, 판매 중지 제품(retiredAt)은 그 뒤 주문에서 빠짐(맞는 게 없을 때만 예비로 씀).
+ */
 export function parseOrderProducts(
   items: string,
-  names: string[],
+  allNames: string[],
+  at?: number,
 ): { products: { name: string; qty: number }[]; others: { text: string; qty: number }[] } {
+  const live = allNames.filter((n) => nameAvailableAt(n, at));
+  const backup = allNames.filter((n) => !live.includes(n) && nameAvailableAt(n, at, true));
+  const matchProduct = (text: string, _n: string[]) => matchProductRaw(text, live) ?? (backup.length ? matchProductRaw(text, backup) : null);
+  const names = live;
   const products: { name: string; qty: number }[] = [];
   const others: { text: string; qty: number }[] = [];
   const parts = stripItemPrices(items || '')
@@ -109,7 +122,7 @@ export function parseOrderProducts(
 
 export function orderHasProduct(order: Order, product: string, catalog: Product[]): boolean {
   const names = catalog.map((c) => c.name);
-  const r = parseOrderProducts(order.items, names);
+  const r = parseOrderProducts(order.items, names, (order as { createdAt?: number }).createdAt);
   if (product === '기타') return r.others.length > 0;
   return r.products.some((p) => p.name === product);
 }
@@ -130,7 +143,7 @@ export function otherKey(text: string): string {
 
 /** 주문 1건 품목 목록 + 제작 완료 개수 */
 export function orderItemProgress(order: Pick<Order, 'items' | 'doneMap'>, names: string[]): OrderItemProgress[] {
-  const r = parseOrderProducts(order.items, names);
+  const r = parseOrderProducts(order.items, names, (order as { createdAt?: number }).createdAt);
   const done = (k: string, q: number) => Math.max(0, Math.min(q, Math.floor(order.doneMap?.[k] || 0)));
   return [
     ...r.products.map((p) => ({ key: p.name, label: p.name, qty: p.qty, done: done(p.name, p.qty), matched: true })),
@@ -146,7 +159,7 @@ export function progressTotals(list: OrderItemProgress[]): { done: number; total
 export function productUnmade(order: Pick<Order, 'items' | 'doneMap'>, product: string, catalog: Product[]): boolean {
   const prod = catalog.find((c) => c.name === product);
   if (product === '기타' && !prod) return true;
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   for (const it of r.products) {
     if (it.name !== product) continue;
     if (prod && productComponents(prod).length) {
@@ -269,7 +282,7 @@ export function buildProductionSummary(orders: Order[], catalog: Product[]): Pro
   let orderCount = 0;
   for (const o of orders) {
     if (o.status !== '대기' && o.status !== '제작중') continue;
-    const r = parseOrderProducts(o.items, names);
+    const r = parseOrderProducts(o.items, names, o.createdAt);
     const prods = r.products.map((p) => ({ ...p, qty: remainingQty(o, p.name, p.qty) })).filter((p) => p.qty > 0);
     // 메모(카탈로그에 없는 조각)는 제작 수량에 넣지 않음
     const oth: { text: string; qty: number }[] = [];
@@ -301,7 +314,7 @@ export function isServiceItem(order: Pick<Order, 'prices'>, name: string): boole
 }
 
 export function autoOrderAmount(order: Pick<Order, 'items' | 'prices'>, catalog: Product[]): number {
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   let sum = 0;
   for (const p of r.products) {
     if (p.name === SHIPPING_NAME) continue;
@@ -323,7 +336,7 @@ export function isUnpaid(order: Order, catalog: Product[]): boolean {
 
 /** 주문 1건 필라멘트 소모량(g) */
 export function orderGrams(order: Pick<Order, 'items' | 'doneMap' | 'filamentGrams'>, catalog: Product[], remainingOnly = false): number {
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   let sum = 0;
   for (const p of r.products) {
     const prod = catalog.find((c) => c.name === p.name);
@@ -398,7 +411,7 @@ export function saveProductionSettings(s: ProductionSettings): void {
 
 /** 주문 1건 출력 시간(분) */
 export function orderMinutes(order: Order, catalog: Product[], remainingOnly = false): number {
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   let sum = 0;
   for (const p of r.products) {
     const prod = catalog.find((c) => c.name === p.name);
@@ -466,7 +479,7 @@ export function pendingLoadByProduct(orders: Order[], catalog: Product[]): Produ
   const m = new Map<string, ProductLoad>();
   for (const o of orders) {
     if (o.status !== '대기' && o.status !== '제작중') continue;
-    for (const p of parseOrderProducts(o.items, names).products) {
+    for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
       const q = remainingQty(o, p.name, p.qty);
       if (q <= 0) continue;
       const prod = catalog.find((c) => c.name === p.name);
@@ -499,7 +512,7 @@ export function pendingLoadByProduct(orders: Order[], catalog: Product[]): Produ
     row.grams = orders
       .filter((o) => o.status === '대기' || o.status === '제작중')
       .reduce((s, o) => {
-        const only = parseOrderProducts(o.items, names).products.find((x) => x.name === row.name);
+        const only = parseOrderProducts(o.items, names, o.createdAt).products.find((x) => x.name === row.name);
         if (!only) return s;
         return s + orderGrams({ ...o, items: `${row.name} x${only.qty}` }, catalog, true);
       }, 0);
@@ -516,7 +529,7 @@ export const LEGACY_PRICE_CUTOFF = 1793782338078;
 export const LEGACY_PRICES: Record<string, number> = { '안전벨트 클립 (뒷자석 3개)': 5000 };
 
 export function snapshotPrices(order: Pick<Order, 'items' | 'prices' | 'createdAt'>, catalog: Product[]): Record<string, number> | null {
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   const names = r.products.map((p) => p.name);
   if (/택배/.test(order.items || '') && catalog.some((c) => c.name === SHIPPING_NAME) && !names.includes(SHIPPING_NAME)) names.push(SHIPPING_NAME);
   const cur = order.prices || {};

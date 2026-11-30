@@ -21,7 +21,39 @@ export type Product = {
   filaments?: { typeId: string; grams: number }[];
   /** 구성품(부품) — 있으면 1세트 g·분은 구성품 합계 (grams·minutes·filaments 는 저장할 때 합계로 맞춰 둠) */
   parts?: ProductPart[];
+  /** 판매 시작 시각(ms) — 이 시각 전에 들어온 주문은 이 제품으로 매칭하지 않음(기존 주문 그대로) */
+  since?: number;
+  /** 판매 중지 시각(ms) — 새 주문 화면·구매자 페이지에서 숨김. 그 전 주문은 계속 이 제품·가격으로 계산 */
+  retiredAt?: number;
 };
+
+/** 제품 이름 → 판매 기간 (카탈로그를 읽을 때마다 갱신) — 주문 품목 매칭이 주문 시각 기준으로 제품을 고름 */
+const LIFE = new Map<string, { since?: number; retiredAt?: number }>();
+export function registerProductLife(list: Product[]): void {
+  for (const p of list) {
+    if (p.since || p.retiredAt) LIFE.set(p.name, { since: p.since, retiredAt: p.retiredAt });
+    else LIFE.delete(p.name);
+  }
+}
+/** 주문 시각 at 에 이 제품을 고를 수 있나.
+ * at 없음(0/undefined) = 옛 주문으로 봄: 나중에 생긴 제품(since)은 빼고, 판매 중지 제품은 넣음.
+ * 새 주문은 Date.now() 를 넘기면 됨. */
+export function nameAvailableAt(name: string, at: number | undefined, includeRetired = false): boolean {
+  const l = LIFE.get(name);
+  if (!l) return true;
+  const known = typeof at === 'number' && at > 0;
+  const t = known ? at! : 0;
+  if (l.since && t < l.since) return false;
+  if (!includeRetired && l.retiredAt && known && t >= l.retiredAt) return false;
+  return true;
+}
+export function isRetired(p: Product): boolean {
+  return !!p.retiredAt && p.retiredAt <= Date.now();
+}
+/** 새 주문에서 고를 수 있는 제품 (판매 중지 제외) */
+export function activeProducts(list: Product[]): Product[] {
+  return list.filter((p) => !isRetired(p));
+}
 
 /** 세트 제품의 구성품 1종 — qty: 1세트에 들어가는 개수, grams/minutes: 1개당 (minutes 0 = 시간 미입력) */
 export interface ProductPart {
@@ -95,7 +127,8 @@ const DEFAULT_NAMES = [
   '안전벨트 클립 (뒷자석 3개)',
   '안전벨트 클립 (풀셋 5개)',
   '트럭 MAT',
-  '손잡이 커버',
+  '손잡이커버(앞자리)',
+  '손잡이커버(뒷자리)',
   '견인고리 커버',
   '전면 번호판 로고',
   '비스트 앰블럼',
@@ -108,6 +141,62 @@ export const DEFAULT_PRODUCTS: Product[] = DEFAULT_NAMES.map((name, i) => ({
   name,
   color: PRODUCT_COLOR_PALETTE[i % PRODUCT_COLOR_PALETTE.length],
 }));
+
+/** 손잡이 커버를 앞/뒤로 나누기 전 제품 — 기존 주문 매칭·단가·출력 통계용으로 카탈로그에 남겨 둠 */
+export const HANDLE_COVER_SET = '손잡이 커버 Set (4EA)';
+export const HANDLE_COVER_FRONT = '손잡이커버(앞자리)';
+export const HANDLE_COVER_REAR = '손잡이커버(뒷자리)';
+const HANDLE_COVER_REAR_COLOR: ProductColor = { bg: '#5c3d0e', border: '#ca8a04', text: '#fde68a' };
+
+function halfFilaments(src: Product | undefined): { typeId: string; grams: number }[] | undefined {
+  const fil = src?.filaments;
+  if (!fil?.length) return undefined;
+  return fil.map((f) => ({ typeId: f.typeId, grams: Math.round((f.grams / 2) * 100) / 100 }));
+}
+
+function handleCoverFromSet(src: Product | undefined, name: string, color: ProductColor, minutes: number, since: number): Product {
+  const grams = src && typeof src.grams === 'number' ? Math.round((src.grams / 2) * 100) / 100 : 195.5;
+  const filaments = halfFilaments(src);
+  const p: Product = { name, color, price: 10000, grams, minutes, since };
+  if (filaments?.length) p.filaments = filaments;
+  return p;
+}
+
+/**
+ * 카탈로그에 앞자리/뒷자리가 없으면 세트(4EA) 기준으로 추가하고, 세트는 판매 중지로 남김.
+ * 기존 주문은 세트 이름·2만 원·출력/필라멘트 그대로. 새 제품 1개 ≈ 세트의 절반(195.5g, 앞 152분 / 뒤 151분).
+ */
+export function migrateHandleCovers(list: Product[]): Product[] | null {
+  const hasFront = list.some((p) => p.name === HANDLE_COVER_FRONT);
+  const hasRear = list.some((p) => p.name === HANDLE_COVER_REAR);
+  const setIdx = list.findIndex((p) => p.name === HANDLE_COVER_SET);
+  const src = setIdx >= 0 ? list[setIdx] : list.find((p) => p.name === '손잡이 커버');
+  let changed = false;
+  const out = list.map((p) => {
+    if ((p.name === HANDLE_COVER_SET || p.name === '손잡이 커버') && !p.retiredAt) {
+      changed = true;
+      return { ...p, retiredAt: Date.now() };
+    }
+    return p;
+  });
+  if (hasFront && hasRear) return changed ? out : null;
+  const now = Date.now();
+  const totalMin = src && typeof src.minutes === 'number' ? src.minutes : 303;
+  const frontMin = Math.ceil(totalMin / 2);
+  const rearMin = Math.max(0, totalMin - frontMin);
+  const front = handleCoverFromSet(src, HANDLE_COVER_FRONT, src?.color ?? PRODUCT_COLOR_PALETTE[6], frontMin, now);
+  const rear = handleCoverFromSet(src, HANDLE_COVER_REAR, HANDLE_COVER_REAR_COLOR, rearMin, now);
+  const at = setIdx >= 0 ? setIdx + 1 : src ? out.findIndex((p) => p.name === src.name) + 1 : out.length;
+  if (setIdx >= 0 && !out[setIdx].retiredAt) {
+    out[setIdx] = { ...out[setIdx], retiredAt: now };
+  }
+  const insert: Product[] = [];
+  if (!hasFront) insert.push(front);
+  if (!hasRear) insert.push(rear);
+  out.splice(Math.max(0, at), 0, ...insert);
+  return out;
+}
+
 
 function hashString(s: string): number {
   let h = 0;
@@ -146,6 +235,8 @@ export function normalizeProducts(list: unknown): Product[] | null {
     let minutes: number | undefined;
     let filaments: { typeId: string; grams: number }[] | undefined;
     let parts: ProductPart[] | undefined;
+    let since: number | undefined;
+    let retiredAt: number | undefined;
     if (typeof item === 'string') {
       name = item.trim();
     } else if (item && typeof item === 'object') {
@@ -156,6 +247,8 @@ export function normalizeProducts(list: unknown): Product[] | null {
       if (typeof o.grams === 'number' && Number.isFinite(o.grams) && o.grams >= 0) grams = o.grams;
       if (typeof o.minutes === 'number' && Number.isFinite(o.minutes) && o.minutes >= 0) minutes = o.minutes;
       parts = normalizeParts(o.parts);
+      if (typeof o.since === 'number' && o.since > 0) since = o.since;
+      if (typeof o.retiredAt === 'number' && o.retiredAt > 0) retiredAt = o.retiredAt;
       if (Array.isArray(o.filaments)) {
         filaments = (o.filaments as unknown[])
           .filter((f): f is { typeId: string; grams: number } =>
@@ -171,9 +264,12 @@ export function normalizeProducts(list: unknown): Product[] | null {
     if (minutes !== undefined) p.minutes = minutes;
     if (filaments && filaments.length) p.filaments = filaments;
     if (parts) p.parts = parts;
+    if (since) p.since = since;
+    if (retiredAt) p.retiredAt = retiredAt;
     out.push(p);
     i += 1;
   }
+  if (out.length) registerProductLife(out);
   return out.length > 0 ? out : null;
 }
 
@@ -195,14 +291,18 @@ export function getProducts(): Product[] {
                 typeof x === 'object' &&
                 !isColor((x as Record<string, unknown>).color),
             ));
-        if (needsRewrite) {
+        const migrated = migrateHandleCovers(normalized);
+        const list = migrated || normalized;
+        registerProductLife(list);
+        if (needsRewrite || migrated) {
           try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list.map(withPartTotals)));
+            if (migrated) markSettingChanged('products');
           } catch {
             /* ignore */
           }
         }
-        return normalized;
+        return list;
       }
     }
   } catch {
@@ -285,6 +385,18 @@ export function scoreCatalogMatch(part: string, catalogName: string): number {
 
   if (cleaned === catalogName) return 100;
 
+  const aliases: Record<string, string[]> = {
+    [HANDLE_COVER_FRONT]: ['운전석/조수석 손잡이 커버', '손잡이 커버 1set', '앞자리 손잡이', '손잡이커버 앞자리', '손잡이 커버(앞자리)', '손잡이커버(앞)'],
+    [HANDLE_COVER_REAR]: ['뒷자리 손잡이', '손잡이커버 뒷자리', '손잡이 커버(뒷자리)', '뒷자석 손잡이', '손잡이커버(뒤)'],
+  };
+  const al = aliases[catalogName];
+  if (al) {
+    const nk = normalizeMatchKey(cleaned);
+    for (const a of al) {
+      if (cleaned === a || nk === normalizeMatchKey(a)) return 99;
+    }
+  }
+
   const p = normalizeMatchKey(cleaned);
   const c = normalizeMatchKey(catalogName);
   if (!p || !c) return 0;
@@ -363,11 +475,17 @@ export function splitItemQty(part: string): { text: string; qty: number; explici
 export function parseItemsAgainstCatalog(
   items: string,
   catalog: Product[] | string[],
+  at?: number,
 ): { selected: string[]; note: string; qty: Record<string, number> } {
   const raw = stripItemPrices(items || '').trim();
   if (!raw) return { selected: [], note: '', qty: {} };
 
-  const names = catalog.map((c) => (typeof c === 'string' ? c : c.name));
+  // 새 주문(시각 없음)은 지금 파는 제품만, 기존 주문은 그때 팔던 제품으로
+  const when = at && at > 0 ? at : Date.now();
+  const allNames = catalog.map((c) => (typeof c === 'string' ? c : c.name));
+  const liveNames = allNames.filter((n) => nameAvailableAt(n, when));
+  const spare = allNames.filter((n) => !liveNames.includes(n) && nameAvailableAt(n, when, true));
+  const names = [...liveNames, ...spare];
 
   const parts = raw
     .split(/\s*\/\s*|\s*,\s*/)
@@ -378,11 +496,12 @@ export function parseItemsAgainstCatalog(
   const extras: string[] = [];
 
   // 이미 고른 제품은 뒤로 (같은 점수일 때 다른 제품 우선 — 기존 동작 유지), 없으면 같은 제품 수량 합산
-  const bestName = (text: string): string | null => bestOf(text, true) ?? bestOf(text, false);
-  const bestOf = (text: string, skipUsed: boolean): string | null => {
+  const bestName = (text: string): string | null =>
+    bestOf(text, true, liveNames) ?? bestOf(text, false, liveNames) ?? (spare.length ? bestOf(text, true, spare) ?? bestOf(text, false, spare) : null);
+  const bestOf = (text: string, skipUsed: boolean, pool: string[]): string | null => {
     let best: string | null = null;
     let bestScore = 0;
-    for (const name of names) {
+    for (const name of pool) {
       if (skipUsed && qty[name]) continue;
       const score = scoreCatalogMatch(text, name);
       // 같은 점수면 더 긴(구체적인) 이름 우선

@@ -90,7 +90,7 @@ export function SalesReport({ filament, orders, products, period, onPeriod, onTo
       m.total += amt;
       if (o.paid) m.paid += amt;
       months.set(mk, m);
-      for (const p of parseOrderProducts(o.items, names).products) {
+      for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
         const price = unitPrice(o, p.name, products);
         if (isServiceItem(o, p.name)) {
           serviceQty += p.qty;

@@ -11,20 +11,22 @@ interface Props {
   className?: string;
   /** 주문별 단가 지정 — 0이면 서비스 배지 */
   prices?: Record<string, number>;
+  /** 주문 접수 시각 — 그때 팔던 제품으로 매칭 */
+  at?: number;
 }
 
 /**
  * Render order items as colored catalog badges + leftover note text.
  * Best-effort match against the current product catalog.
  */
-export function ProductBadges({ items, products, className, prices }: Props) {
+export function ProductBadges({ items, products, className, prices, at }: Props) {
   const images = useProductImages();
   const raw = (items || '').trim();
   if (!raw) {
     return <span className={className}>주문 내용 없음</span>;
   }
 
-  const { selected, note, qty } = parseItemsAgainstCatalog(raw, products);
+  const { selected, note, qty } = parseItemsAgainstCatalog(raw, products, at);
 
   if (selected.length === 0 && !note) {
     return <span className={className}>{raw}</span>;

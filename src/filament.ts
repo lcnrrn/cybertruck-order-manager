@@ -209,7 +209,7 @@ export function orderSlots(
   remainingOnly = false,
   forEdit = false,
 ): OrderSlot[] {
-  const r = parseOrderProducts(order.items, catalog.map((c) => c.name));
+  const r = parseOrderProducts(order.items, catalog.map((c) => c.name), (order as { createdAt?: number }).createdAt);
   const out: OrderSlot[] = [];
   for (const p of r.products) {
     // 줄 순번은 제품 관리 순서 그대로(0g 줄 포함) — 화면/계산에서 같은 키를 쓰도록

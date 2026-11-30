@@ -116,7 +116,7 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
         monthRev += amt;
         const di = new Date(ts).getDate() - 1;
         if (di >= 0 && di < monthDays.length) monthDays[di] += amt;
-        for (const p of parseOrderProducts(o.items, names).products) {
+        for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
           const r = rank.get(p.name) ?? { qty: 0, amount: 0 };
           r.qty += p.qty;
           r.amount += unitPrice(o, p.name, products) * p.qty;

@@ -96,7 +96,7 @@ export function productMargins(orders: Order[], catalog: Product[], cpg: number,
   for (const o of orders) {
     const at = o.createdAt || o.updatedAt;
     if (bounds && (at < bounds[0] || at > bounds[1])) continue;
-    for (const p of parseOrderProducts(o.items, names).products) {
+    for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
       const prod = catalog.find((c) => c.name === p.name);
       const gPer = prod?.filaments?.length
         ? prod.filaments.reduce((s, f) => s + (Number.isFinite(f.grams) && f.grams > 0 ? f.grams : 0), 0)

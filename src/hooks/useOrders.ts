@@ -4,6 +4,7 @@ import type { Order, OrderStatus, PeriodRange, StatusFilter } from '../types';
 import { loadOrders, saveOrders } from '../storage';
 import { orderTimestamp, resolvePeriodBounds } from '../period';
 import type { Product } from '../products';
+import { snapshotPrices } from '../production';
 import { isUnpaid } from '../production';
 import { loadFilament, reconcileFilament } from '../filament';
 import { markOrderDeleted } from '../deletedOrders';
@@ -45,6 +46,8 @@ export function useOrders(products: Product[] = []) {
       updatedAt: now,
     };
     order = reconcileFilament(null, order, productsRef.current, loadFilament(), now);
+    const snap = snapshotPrices(order, productsRef.current);
+    if (snap) order = { ...order, prices: snap };
     setOrders((prev) => [order, ...prev]);
     return order;
   }, []);
@@ -145,6 +148,10 @@ export function useOrders(products: Product[] = []) {
       createdAt: p.createdAt && p.createdAt > 0 ? p.createdAt : now + i,
       updatedAt: now + i,
     }));
+    for (let i = 0; i < created.length; i++) {
+      const snap = snapshotPrices(created[i], productsRef.current);
+      if (snap) created[i] = { ...created[i], prices: snap };
+    }
     setOrders((prev) => [...created, ...prev]);
     return created.length;
   }, []);

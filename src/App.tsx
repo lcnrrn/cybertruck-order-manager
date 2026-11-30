@@ -227,7 +227,7 @@ export default function App() {
     const prod = products.find((p) => p.name === product);
     if (!prod) return;
     rawTransformOrder(id, (o) => {
-      const it = parseOrderProducts(o.items, products.map((p) => p.name)).products.find((x) => x.name === product);
+      const it = parseOrderProducts(o.items, products.map((p) => p.name), o.createdAt).products.find((x) => x.name === product);
       if (!it) return null;
       const doneMap = applyPartCount(o.doneMap, prod, it.qty, part, count, shippedQty(o)[product] || 0);
       const next: Order = { ...o, doneMap, updatedAt: Date.now() };
@@ -331,10 +331,15 @@ export default function App() {
   const showToast = useCallback((msg: string) => setToast(msg), []);
   const handleProductsChange = useCallback((next: Product[]) => {
     if (blocked()) return;
+    // 판매가·이름을 바꾸기 전에 기존 주문 단가를 지금 카탈로그 기준으로 고정
+    for (const o of orders) {
+      const snap = snapshotPrices(o, products);
+      if (snap) rawUpdateOrder(o.id, { prices: snap });
+    }
     setProducts(next);
     // 구성품 합계(g·분)가 반영된 저장본으로
     setProductsState(getProducts());
-  }, []);
+  }, [orders, products, rawUpdateOrder]);
 
   const google = useGoogleSync({
     orders,
@@ -694,7 +699,7 @@ export default function App() {
         const next = snapshotPrices(o, products);
         if (next) rawUpdateOrder(o.id, { prices: next });
       }
-    }, 3000);
+    }, 200);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders, products, google.locked, google.status]);

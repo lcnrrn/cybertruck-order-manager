@@ -34,7 +34,7 @@ function alignItemsToCatalog(partials: Partial<Order>[]): Partial<Order>[] {
   return partials.map((o) => {
     const raw = (o.items || '').trim();
     if (!raw) return o;
-    const { selected, note, qty } = parseItemsAgainstCatalog(raw, catalog);
+    const { selected, note, qty } = parseItemsAgainstCatalog(raw, catalog, o.createdAt);
     return { ...o, items: joinItems(selected, note, qty) };
   });
 }

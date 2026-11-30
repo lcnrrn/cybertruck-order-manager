@@ -40,7 +40,13 @@ export const CATALOG: BuyerGroup[] = [
   },
   { title: '안전벨트 클립', options: [{ name: '안전벨트 클립 (뒷자석 3개)', label: '뒷자석 3개', price: 5000 }] },
   { title: '트럭 MAT', desc: '주문 후 최소 15일 주문 기간이 소요 됩니다.', options: [{ name: '트럭 MAT', label: '트럭 mat 48EA', price: 350000 }] },
-  { title: '운전석/조수석 손잡이 커버', options: [{ name: '손잡이 커버', label: '손잡이 커버 1set', price: 8000 }] },
+  {
+    title: '운전석/조수석 손잡이 커버',
+    options: [
+      { name: '손잡이커버(앞자리)', label: '손잡이커버(앞자리)', price: 10000 },
+      { name: '손잡이커버(뒷자리)', label: '손잡이커버(뒷자리)', price: 10000 },
+    ],
+  },
   { title: '견인고리 커버', desc: '기본색상은 레드 입니다. 원하시는 색상은 아래 요청사항에 적어 주세요.', options: [{ name: '견인고리 커버', label: '견인고리 커버', price: 8000 }] },
   { title: '사이버트럭 전면 번호판 로고', desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '전면 번호판 로고', label: '번호판 로고', price: 50000 }] },
   { title: '사이버트럭 비스트 앰블럼', desc: '기본색상 레드&화이트. 원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '비스트 앰블럼', label: '앰블럼', price: 5000 }] },
@@ -56,7 +62,10 @@ export function epostTrackUrl(no: string): string {
   return `https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?sid1=${encodeURIComponent(no.replace(/\D/g, ''))}`;
 }
 
-export interface LiveProduct { name: string; price: number }
+export interface LiveProduct { name: string; price: number; retired?: boolean }
+
+/** 판매 중지된 제품(기존 주문 계산용으로만 남김) — 주문 페이지에 안 보임. Apps Script 가 retired 를 안 보내도 숨김 */
+export const RETIRED_NAMES = ['손잡이 커버 Set (4EA)', '손잡이 커버'];
 
 /**
  * 주문 관리 앱 「제품 관리」(시트 설정 탭 products)를 그대로 반영한 주문 목록.
@@ -69,7 +78,7 @@ export function buildCatalog(live: LiveProduct[] | null): { groups: BuyerGroup[]
   const groups: BuyerGroup[] = [];
   const used = new Set<BuyerGroup>();
   for (const p of live) {
-    if (p.name === SHIPPING.name || p.name === '기타') continue;
+    if (p.name === SHIPPING.name || p.name === '기타' || p.retired || RETIRED_NAMES.includes(p.name)) continue;
     const g = CATALOG.find((x) => x.options.some((o) => o.name === p.name));
     if (g) {
       if (used.has(g)) continue;

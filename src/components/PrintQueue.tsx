@@ -51,7 +51,7 @@ export function PrintQueue({ orders, products, onDone, onPartDone, onOpenProduct
   const nextFor = useMemo(() => {
     const m = new Map<string, { order: Order; left: number; done: number; waiting: number }>();
     for (const o of active) {
-      for (const p of parseOrderProducts(o.items, names).products) {
+      for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
         if (p.name === SHIPPING_NAME) continue;
         const left = remainingQty(o, p.name, p.qty);
         if (left <= 0) continue;
@@ -67,7 +67,7 @@ export function PrintQueue({ orders, products, onDone, onPartDone, onOpenProduct
   const nextPart = useMemo(() => {
     const m = new Map<string, { order: Order; done: number; left: number; waiting: number }>();
     for (const o of active) {
-      for (const p of parseOrderProducts(o.items, names).products) {
+      for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
         const prod = products.find((c) => c.name === p.name);
         if (!prod || !productComponents(prod).length) continue;
         for (const x of orderPartProgress(o, prod, p.qty)) {
@@ -88,7 +88,7 @@ export function PrintQueue({ orders, products, onDone, onPartDone, onOpenProduct
     const cap = Math.max(1, settings.printers) * Math.max(0.5, settings.hoursPerDay) * 60;
     const units: Unit[] = [];
     for (const o of active)
-      for (const p of parseOrderProducts(o.items, names).products) {
+      for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
         if (p.name === SHIPPING_NAME) continue;
         const prod = products.find((c) => c.name === p.name);
         if (prod && productComponents(prod).length) {

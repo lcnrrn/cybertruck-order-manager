@@ -152,3 +152,5 @@
   font-weight: 600;
   font-size: 14px;
 }
+
+.pm-retired { font-style: normal; font-size: 0.78em; color: var(--muted, #94a3b8); }

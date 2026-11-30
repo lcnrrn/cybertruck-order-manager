@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { Order, OrderStatus } from '../types';
 import { STATUS_OPTIONS } from '../types';
 import {
+  isRetired,
   joinItems,
   parseItemsAgainstCatalog,
   type Product,
@@ -103,7 +104,7 @@ export function OrderForm({
       });
       setAmountText(initial.amount !== undefined ? String(initial.amount) : '');
       setPick(initial.filamentPick || {});
-      const parsed = parseItemsAgainstCatalog(initial.items, products);
+      const parsed = parseItemsAgainstCatalog(initial.items, products, initial.createdAt);
       setSelected(parsed.selected);
       setQty(parsed.qty);
       setPrices(initial.prices || {});
@@ -185,11 +186,15 @@ export function OrderForm({
         return Object.keys(out).length ? out : undefined;
       })(),
       prices: (() => {
-        // 선택된 품목만, 판매가와 다른 값만 저장
-        const out: Record<string, number> = {};
+        // 선택한 품목 단가를 주문에 고정 — 나중에 제품 판매가를 바꿔도 이 주문 금액은 그대로
+        const out: Record<string, number> = { ...(initial?.prices || {}) };
         for (const n of orderedSelected()) {
           const v = prices[n];
-          if (typeof v === 'number' && (v !== catalogPrice(n) || initial?.prices?.[n] !== undefined)) out[n] = v; // 고정된 단가는 유지
+          out[n] = typeof v === 'number' && v >= 0 ? v : catalogPrice(n);
+        }
+        if (items.includes('택배') && !out[SHIPPING_NAME] && out[SHIPPING_NAME] !== 0) {
+          const sv = prices[SHIPPING_NAME];
+          out[SHIPPING_NAME] = typeof sv === 'number' && sv >= 0 ? sv : catalogPrice(SHIPPING_NAME);
         }
         return Object.keys(out).length ? out : undefined;
       })(),
@@ -232,7 +237,7 @@ export function OrderForm({
       <fieldset className="field product-field">
         <legend>주문 내용</legend>
         <div className="product-chip-row" role="group" aria-label="제품 선택">
-          {products.map((product) => {
+          {products.filter((p) => !isRetired(p) || selected.includes(p.name)).map((product) => {
             const active = selected.includes(product.name);
             const c = product.color;
             return (
@@ -307,7 +312,7 @@ export function OrderForm({
         )}
         {selected.length > 0 && (
           <p className="qty-total">
-            품목 합계 <b>{formatWon(autoOrderAmount({ items: joinItems(orderedSelected(), itemsNote, qty), prices }, products))}</b>
+            품목 합계 <b>{formatWon(autoOrderAmount({ items: joinItems(orderedSelected(), itemsNote, qty), prices, createdAt: initial?.createdAt || Date.now() } as Order, products))}</b>
           </p>
         )}
         {products.length === 0 && (
@@ -484,7 +489,7 @@ export function OrderForm({
       <fieldset className="field money-field">
         <legend>금액 · 입금</legend>
         {(() => {
-          const preview = { items: joinItems(orderedSelected(), itemsNote, qty), prices, filamentGrams: fgrams } as Order;
+          const preview = { items: joinItems(orderedSelected(), itemsNote, qty), prices, filamentGrams: fgrams, createdAt: initial?.createdAt || Date.now() } as Order;
           const auto = autoOrderAmount(preview, products);
           const g = orderGrams(preview, products);
           return (

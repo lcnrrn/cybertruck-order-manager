@@ -120,7 +120,7 @@ export function OrderCard({
             🚫 블랙리스트와 {blHit.by === 'phone' ? '전화번호가' : '주소가'} 같아요{blHit.entry.reason ? ` · ${blHit.entry.reason}` : ''}{blHit.entry.name ? ` (${blHit.entry.name})` : ''}
           </p>
         ) : null}
-        <div className="order-items"><ProductBadges items={order.items} products={products} prices={order.prices} /></div>
+        <div className="order-items"><ProductBadges items={order.items} products={products} prices={order.prices} at={order.createdAt} /></div>
         {progress.length ? (
           <div className="make-list" aria-label="품목별 제작 체크">
             <div className="make-head">
