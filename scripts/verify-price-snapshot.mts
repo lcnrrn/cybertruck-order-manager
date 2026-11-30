@@ -85,3 +85,13 @@ ok('buyer rear shows compatibility note', buyerRear?.note === HANDLE_COVER_REAR_
 ok('buyer front has no note', !buyerFront?.note);
 ok('custom note wins over default', buildCatalog([{ name: HANDLE_COVER_REAR, price: 10000, note: '직접 수정한 안내' }]).groups.flatMap((g) => g.options).find((o) => o.name === HANDLE_COVER_REAR)?.note === '직접 수정한 안내');
 console.log('handle-cover split tests ok');
+
+const { normalizeGuideUrl, normalizeProducts } = await import('../src/products.ts');
+ok('empty guide is undefined', normalizeGuideUrl('  ') === undefined);
+ok('https guide kept', normalizeGuideUrl('https://youtu.be/abc') === 'https://youtu.be/abc');
+ok('javascript rejected', normalizeGuideUrl('javascript:alert(1)') === false);
+ok('normalize keeps guideUrl', !!normalizeProducts([{ name: 'A', color: { bg: '#000', border: '#000', text: '#fff' }, guideUrl: 'https://drive.google.com/file/d/x' }])?.[0].guideUrl);
+ok('normalize drops bad guideUrl', !normalizeProducts([{ name: 'A', color: { bg: '#000', border: '#000', text: '#fff' }, guideUrl: 'not-a-url' }])?.[0].guideUrl);
+ok('buildCatalog passes guide when set', buildCatalog([{ name: '견인고리 커버', price: 8000, guideUrl: 'https://youtu.be/abc' }]).groups.flatMap((g) => g.options).find((o) => o.name === '견인고리 커버')?.guideUrl === 'https://youtu.be/abc');
+ok('buildCatalog hides empty guide', !buildCatalog([{ name: '견인고리 커버', price: 8000 }]).groups.flatMap((g) => g.options).find((o) => o.name === '견인고리 커버')?.guideUrl);
+console.log('guide url tests ok');

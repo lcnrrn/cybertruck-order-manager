@@ -17,7 +17,8 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct } from './config';
+import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct, guideForProduct } from './config';
+import { PhotoLightbox, photosOf, useLightbox } from './Lightbox';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
 import { TruckArt } from '../ui/Art';
@@ -96,6 +97,7 @@ function BankCard({ bank, amount }: { bank: { bank: string; number: string; hold
 
 function OrderPage() {
   const shop = useShop();
+  const lb = useLightbox();
   const [live, setLive] = useState<{ name: string; price: number }[] | null>(null);
   const [liveLoaded, setLiveLoaded] = useState(!apiReady());
   useEffect(() => {
@@ -177,11 +179,16 @@ function OrderPage() {
         <span>모든 프린트 작업은 주문 후 작업에 들어가며, 기본 색상은 Black으로 합니다. 다른 색상을 요청하시면 가능은 합니다.</span>
       </div>
       {!apiReady() && <NotReady />}
-      {CATALOG.map((g, gi) => (
+      {CATALOG.map((g, gi) => {
+        const groupPhotos = photosOf(g.options.map((o) => o.name), shop.images, Object.fromEntries(g.options.map((o) => [o.name, o.label])));
+        const headSrc = shop.images[g.options[0].name];
+        return (
         <section className="b-card b-prod" key={g.title}>
           <div className="b-prod-head">
-            {shop.images[g.options[0].name] ? (
-              <img className="b-prod-img" src={shop.images[g.options[0].name]} alt={g.title} />
+            {headSrc ? (
+              <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
+                <img className="b-prod-img" src={headSrc} alt={g.title} loading="lazy" decoding="async" />
+              </button>
             ) : (
               <span className="b-prod-img b-prod-ph">{gi + 1}</span>
             )}
@@ -192,17 +199,25 @@ function OrderPage() {
           </div>
           {g.options.map((o) => {
             const n = qty[o.name] || 0;
+            const optSrc = shop.images[o.name];
+            const optPhotos = optSrc ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
             return (
               <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
-                <button type="button" className="b-opt-main" onClick={() => bump(o.name, n ? -n : 1)}>
-                  <span className="b-check">{n ? <Check size={15} strokeWidth={3} /> : null}</span>
-                  {g.options.length > 1 && shop.images[o.name] ? <img className="b-opt-img" src={shop.images[o.name]} alt="" /> : null}
-                  <span className="b-opt-label">
-                    {o.label}
-                    {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
-                  </span>
-                  <span className="b-price">{won(o.price)}</span>
-                </button>
+                <div className="b-opt-row">
+                  {g.options.length > 1 && optSrc ? (
+                    <button type="button" className="b-opt-photo" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
+                      <img className="b-opt-img" src={optSrc} alt="" loading="lazy" decoding="async" />
+                    </button>
+                  ) : null}
+                  <button type="button" className="b-opt-main" onClick={() => bump(o.name, n ? -n : 1)}>
+                    <span className="b-check">{n ? <Check size={15} strokeWidth={3} /> : null}</span>
+                    <span className="b-opt-label">
+                      {o.label}
+                      {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
+                    </span>
+                    <span className="b-price">{won(o.price)}</span>
+                  </button>
+                </div>
                 {n > 0 && (
                   <div className="b-qty">
                     <button type="button" onClick={() => bump(o.name, -1)} aria-label="빼기"><Minus size={18} /></button>
@@ -210,11 +225,15 @@ function OrderPage() {
                     <button type="button" onClick={() => bump(o.name, 1)} aria-label="더하기"><Plus size={18} /></button>
                   </div>
                 )}
+                {o.guideUrl ? (
+                  <a className="b-guide" href={o.guideUrl} target="_blank" rel="noopener noreferrer">▶ 설치 방법 보기</a>
+                ) : null}
               </div>
             );
           })}
         </section>
-      ))}
+        );
+      })}
       <section className="b-card">
         <h3 className="b-sec"><Truck size={17} />택배비용 <em>필수</em></h3>
         <div className="b-opt on"><div className="b-opt-main"><span className="b-check"><Check size={15} strokeWidth={3} /></span><span className="b-opt-label">{SHIPPING.label}</span><span className="b-price">{won(SHIPPING.price)}</span></div></div>
@@ -245,6 +264,7 @@ function OrderPage() {
       </div>
       {err && <div className="b-err" role="alert">{err}</div>}
       <p className="b-muted b-small b-center">입금 계좌: {bankLabel(shop.bank)} (예금주 {shop.bank.holder})</p>
+      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
     </div>
   );
 }
@@ -265,6 +285,8 @@ const STEPS = [
 
 function LookupPage() {
   const shop = useShop();
+  const lb = useLightbox();
+  const [live, setLive] = useState<{ name: string; price: number; guideUrl?: string; note?: string }[] | null>(null);
   // 문자로 받은 링크(?n=성함&k=뒷4자리)면 칸을 채우고 바로 조회
   const preset = useMemo(() => {
     const q = new URLSearchParams(window.location.search);
@@ -295,6 +317,9 @@ function LookupPage() {
     }
   };
 
+  useEffect(() => {
+    if (apiReady()) void fetchCatalog().then(setLive);
+  }, []);
   useEffect(() => {
     if (preset.n && /^\d{4}$/.test(preset.k) && apiReady()) void go(preset.n, preset.k);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -357,10 +382,17 @@ function LookupPage() {
                   {prog.map((p) => (
                     <li key={p.key} className={p.done >= p.qty ? 'full' : ''}>
                       <span className="b-pitem-name">
-                        {shop.images[p.key] ? <img src={shop.images[p.key]} alt="" /> : <i className={p.done >= p.qty ? 'b-pi done' : p.done > 0 || partPct(p.key, p.qty, p.done) !== null ? 'b-pi make' : 'b-pi'} />}
+                        {shop.images[p.key] ? (
+                          <button type="button" className="b-pitem-photo" onClick={() => lb.open([{ src: shop.images[p.key], alt: p.label }], 0)} aria-label={`${p.label} 사진 크게 보기`}>
+                            <img src={shop.images[p.key]} alt="" loading="lazy" decoding="async" />
+                          </button>
+                        ) : <i className={p.done >= p.qty ? 'b-pi done' : p.done > 0 || partPct(p.key, p.qty, p.done) !== null ? 'b-pi make' : 'b-pi'} />}
                         <span>
                           {p.label}
-                          {noteForProduct(p.key) ? <em className="b-opt-warn">{noteForProduct(p.key)}</em> : null}
+                          {noteForProduct(p.key, live) ? <em className="b-opt-warn">{noteForProduct(p.key, live)}</em> : null}
+                          {guideForProduct(p.key, live) ? (
+                            <a className="b-guide" href={guideForProduct(p.key, live)} target="_blank" rel="noopener noreferrer">▶ 설치 방법 보기</a>
+                          ) : null}
                         </span>
                       </span>
                       <b>{p.done >= p.qty ? '완료' : partPct(p.key, p.qty, p.done) !== null ? `${p.qty > 1 ? `${p.done}/${p.qty} · ` : ''}${partPct(p.key, p.qty, p.done)}%` : `${p.done}/${p.qty}`}</b>
@@ -391,6 +423,7 @@ function LookupPage() {
           </section>
         );
       })}
+      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
     </div>
   );
 }

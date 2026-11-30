@@ -27,6 +27,8 @@ export type Product = {
   retiredAt?: number;
   /** 구매자 주문 페이지·제품 선택 화면에 보이는 안내 문구 (제품 관리에서 수정) */
   note?: string;
+  /** 설치 가이드 URL (유튜브·드라이브 등). 있으면 주문·조회 페이지에 「설치 방법 보기」 */
+  guideUrl?: string;
 };
 
 /** 제품 이름 → 판매 기간 (카탈로그를 읽을 때마다 갱신) — 주문 품목 매칭이 주문 시각 기준으로 제품을 고름 */
@@ -231,6 +233,20 @@ function colorForName(name: string, index: number): ProductColor {
     PRODUCT_COLOR_PALETTE[hashString(name) % PRODUCT_COLOR_PALETTE.length];
 }
 
+
+/** http(s) URL만 허용. 빈 값 → undefined, 잘못된 값 → false */
+export function normalizeGuideUrl(raw: string): string | undefined | false {
+  const t = raw.trim();
+  if (!t) return undefined;
+  try {
+    const u = new URL(t);
+    if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+  } catch {
+    /* invalid */
+  }
+  return false;
+}
+
 /** Normalize raw localStorage value (string[] or Product[]) → Product[]. */
 export function normalizeProducts(list: unknown): Product[] | null {
   if (!Array.isArray(list)) return null;
@@ -248,6 +264,7 @@ export function normalizeProducts(list: unknown): Product[] | null {
     let since: number | undefined;
     let retiredAt: number | undefined;
     let note: string | undefined;
+    let guideUrl: string | undefined;
     if (typeof item === 'string') {
       name = item.trim();
     } else if (item && typeof item === 'object') {
@@ -261,6 +278,10 @@ export function normalizeProducts(list: unknown): Product[] | null {
       if (typeof o.since === 'number' && o.since > 0) since = o.since;
       if (typeof o.retiredAt === 'number' && o.retiredAt > 0) retiredAt = o.retiredAt;
       if (typeof o.note === 'string' && o.note.trim()) note = o.note.trim();
+      if (typeof o.guideUrl === 'string') {
+        const g = normalizeGuideUrl(o.guideUrl);
+        if (g) guideUrl = g;
+      }
       if (Array.isArray(o.filaments)) {
         filaments = (o.filaments as unknown[])
           .filter((f): f is { typeId: string; grams: number } =>
@@ -279,6 +300,7 @@ export function normalizeProducts(list: unknown): Product[] | null {
     if (since) p.since = since;
     if (retiredAt) p.retiredAt = retiredAt;
     if (note) p.note = note;
+    if (guideUrl) p.guideUrl = guideUrl;
     out.push(p);
     i += 1;
   }

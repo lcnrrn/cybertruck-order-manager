@@ -37,6 +37,7 @@ function catalog_() {
     .map(function (p) {
       var out = { name: String(p.name), price: Number(p.price) || 0, retired: !!(p.retiredAt && p.retiredAt <= Date.now()) };
       if (p.note) out.note = String(p.note);
+      if (p.guideUrl) out.guideUrl = String(p.guideUrl);
       return out;
     });
 }

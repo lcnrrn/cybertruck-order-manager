@@ -23,6 +23,8 @@ export interface BuyerOption {
   price: number;
   /** 선택 화면에 보이는 안내 (호환 주의 등) */
   note?: string;
+  /** 설치 가이드 링크 — 있으면 「설치 방법 보기」 */
+  guideUrl?: string;
 }
 export interface BuyerGroup {
   title: string;
@@ -65,7 +67,7 @@ export function epostTrackUrl(no: string): string {
   return `https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?sid1=${encodeURIComponent(no.replace(/\D/g, ''))}`;
 }
 
-export interface LiveProduct { name: string; price: number; retired?: boolean; note?: string }
+export interface LiveProduct { name: string; price: number; retired?: boolean; note?: string; guideUrl?: string }
 
 /** 판매 중지된 제품(기존 주문 계산용으로만 남김) — 주문 페이지에 안 보임. Apps Script 가 retired 를 안 보내도 숨김 */
 export const RETIRED_NAMES = ['손잡이 커버 Set (4EA)', '손잡이 커버'];
@@ -87,16 +89,18 @@ export function buildCatalog(live: LiveProduct[] | null): { groups: BuyerGroup[]
       if (used.has(g)) continue;
       used.add(g);
       const notes = new Map(live.map((x) => [x.name, (x.note || '').trim()]));
+      const guides = new Map(live.map((x) => [x.name, (x.guideUrl || '').trim()]));
       groups.push({
         ...g,
         options: g.options.filter((o) => price.has(o.name)).map((o) => ({
           ...o,
           price: price.get(o.name)!,
           note: notes.get(o.name) || o.note,
+          guideUrl: guides.get(o.name) || o.guideUrl,
         })),
       });
     } else {
-      groups.push({ title: p.name, options: [{ name: p.name, label: p.name, price: p.price, note: p.note }] });
+      groups.push({ title: p.name, options: [{ name: p.name, label: p.name, price: p.price, note: p.note, guideUrl: p.guideUrl }] });
     }
   }
   const sp = price.get(SHIPPING.name);
@@ -112,5 +116,16 @@ export function noteForProduct(name: string, live?: LiveProduct[] | null): strin
     if (n) return n;
   }
   if (name === HANDLE_COVER_REAR) return HANDLE_COVER_REAR_NOTE;
+  return undefined;
+}
+
+/** 조회 화면 등에서 설치 가이드 링크 */
+export function guideForProduct(name: string, live?: LiveProduct[] | null): string | undefined {
+  const fromLive = live?.find((p) => p.name === name)?.guideUrl?.trim();
+  if (fromLive) return fromLive;
+  for (const g of CATALOG) {
+    const n = g.options.find((o) => o.name === name)?.guideUrl?.trim();
+    if (n) return n;
+  }
   return undefined;
 }

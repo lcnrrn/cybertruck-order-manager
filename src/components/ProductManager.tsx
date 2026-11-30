@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   DEFAULT_PRODUCTS,
   PRODUCT_COLOR_PALETTE,
+  normalizeGuideUrl,
   partsTotals,
   withPartTotals,
   type Product,
@@ -195,6 +196,25 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
         return next;
       }),
     );
+  }
+
+  function setGuideUrl(name: string, raw: string, input: HTMLInputElement) {
+    const parsed = normalizeGuideUrl(raw);
+    if (parsed === false) {
+      window.alert('http:// 또는 https:// 로 시작하는 링크만 넣을 수 있어요.');
+      input.value = products.find((p) => p.name === name)?.guideUrl || '';
+      return;
+    }
+    onChange(
+      products.map((p) => {
+        if (p.name !== name) return p;
+        const next = { ...p };
+        if (parsed) next.guideUrl = parsed;
+        else delete next.guideUrl;
+        return next;
+      }),
+    );
+    input.value = parsed || '';
   }
 
   function setNumber(name: string, key: 'price' | 'minutes', raw: string) {
@@ -452,6 +472,17 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
                   placeholder="예) 호환 안내"
                   onBlur={(e) => setNote(name, e.target.value)}
                   aria-label={`${name} 안내 문구`}
+                />
+              </label>
+              <label className="pm-catalog-note">
+                <span>설치 가이드 링크 (유튜브·구글 드라이브 등, 있으면 주문·조회 페이지에 「설치 방법 보기」)</span>
+                <input
+                  type="url"
+                  inputMode="url"
+                  defaultValue={product.guideUrl ?? ''}
+                  placeholder="https://"
+                  onBlur={(e) => setGuideUrl(name, e.target.value, e.target)}
+                  aria-label={`${name} 설치 가이드 링크`}
                 />
               </label>
               {(() => {
