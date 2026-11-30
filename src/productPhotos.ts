@@ -11,6 +11,18 @@
 export type RepoProductPhoto = { card: string; lg: string };
 
 export const REPO_PRODUCT_PHOTOS: Record<string, RepoProductPhoto> = {
+  '휴대폰 마운트 거치대': { card: 'phone-mount-card.jpg', lg: 'phone-mount-lg.jpg' },
+  '태블릿 마그네틱 거치대': { card: 'tablet-mount-card.jpg', lg: 'tablet-mount-lg.jpg' },
+  'DC콤보+J1772 거치대': { card: 'dc-combo-j1772-card.jpg', lg: 'dc-combo-j1772-lg.jpg' },
+  '안전벨트 클립 (뒷자석 3개)': { card: 'seatbelt-clips-card.jpg', lg: 'seatbelt-clips-lg.jpg' },
+  '트럭 MAT': { card: 'truck-mat-card.jpg', lg: 'truck-mat-lg.jpg' },
+  'TPU 연결 파츠': { card: 'tpu-parts-card.jpg', lg: 'tpu-parts-lg.jpg' },
+  '손잡이커버(앞자리)': { card: 'handle-cover-card.jpg', lg: 'handle-cover-lg.jpg' },
+  '손잡이커버(뒷자리)': { card: 'handle-cover-card.jpg', lg: 'handle-cover-lg.jpg' },
+  '견인고리 커버': { card: 'tow-hook-cover-card.jpg', lg: 'tow-hook-cover-lg.jpg' },
+  '전면 번호판 로고': { card: 'front-plate-logo-card.jpg', lg: 'front-plate-logo-lg.jpg' },
+  '비스트 앰블럼': { card: 'beast-emblem-card.jpg', lg: 'beast-emblem-lg.jpg' },
+  '스타링크 거치대(실내+트럭내부)': { card: 'starlink-mount-card.jpg', lg: 'starlink-mount-lg.jpg' },
   '뒷자리 번호판 로고': { card: 'rear-plate-logo-card.jpg', lg: 'rear-plate-logo-lg.jpg' },
   '후면 카메라 밴틸': { card: 'rear-camera-vent-card.jpg', lg: 'rear-camera-vent-lg.jpg' },
 };
