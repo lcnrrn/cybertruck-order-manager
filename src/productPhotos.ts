@@ -14,6 +14,7 @@ export const REPO_PRODUCT_PHOTOS: Record<string, RepoProductPhoto> = {
   '휴대폰 마운트 거치대': { card: 'phone-mount-card.jpg', lg: 'phone-mount-lg.jpg' },
   '태블릿 마그네틱 거치대': { card: 'tablet-mount-card.jpg', lg: 'tablet-mount-lg.jpg' },
   'DC콤보+J1772 거치대': { card: 'dc-combo-j1772-card.jpg', lg: 'dc-combo-j1772-lg.jpg' },
+  'DC콤보+J1772+아울렛': { card: 'dc-combo-outlet-card.jpg', lg: 'dc-combo-outlet-lg.jpg' },
   '안전벨트 클립 (뒷자석 3개)': { card: 'seatbelt-clips-card.jpg', lg: 'seatbelt-clips-lg.jpg' },
   '트럭 MAT': { card: 'truck-mat-card.jpg', lg: 'truck-mat-lg.jpg' },
   'TPU 연결 파츠': { card: 'tpu-parts-card.jpg', lg: 'tpu-parts-lg.jpg' },
