@@ -95,3 +95,44 @@ ok('normalize drops bad guideUrl', !normalizeProducts([{ name: 'A', color: { bg:
 ok('buildCatalog passes guide when set', buildCatalog([{ name: '견인고리 커버', price: 8000, guideUrl: 'https://youtu.be/abc' }]).groups.flatMap((g) => g.options).find((o) => o.name === '견인고리 커버')?.guideUrl === 'https://youtu.be/abc');
 ok('buildCatalog hides empty guide', !buildCatalog([{ name: '견인고리 커버', price: 8000 }]).groups.flatMap((g) => g.options).find((o) => o.name === '견인고리 커버')?.guideUrl);
 console.log('guide url tests ok');
+
+const { migrateCatalogAdditions, REAR_PLATE_LOGO, REAR_CAMERA_VENT } = await import('../src/products.ts');
+const front = {
+  name: '전면 번호판 로고',
+  color: { bg: '#881337', border: '#f43f5e', text: '#fecdd3' },
+  price: 50000,
+  grams: 262.15999999999997,
+  minutes: 557,
+  filaments: [{ typeId: 'default', grams: 239.19 }, { typeId: 'ft-mvbipy1f-pjhu', grams: 22.97 }],
+};
+const sample = [
+  { name: '견인고리 커버', color: { bg: '#312e81', border: '#818cf8', text: '#c7d2fe' }, price: 8000 },
+  front,
+  { name: '비스트 앰블럼', color: { bg: '#134e4a', border: '#14b8a6', text: '#99f6e4' }, price: 5000 },
+  { name: '기타', color: { bg: '#1e3a5f', border: '#3b82f6', text: '#bfdbfe' }, price: 1 },
+  { name: '우체국 택배', color: { bg: '#1e293b', border: '#64748b', text: '#cbd5e1' }, price: 4500 },
+];
+const added = migrateCatalogAdditions(sample as typeof migrated)!;
+ok('additions migrate returns a list', !!added);
+const addedNames = added.map((p) => p.name);
+ok('rear plate sits right after front plate', addedNames[addedNames.indexOf('전면 번호판 로고') + 1] === REAR_PLATE_LOGO);
+ok('vent sits just before 기타', addedNames[addedNames.indexOf('기타') - 1] === REAR_CAMERA_VENT);
+ok('front price untouched', added.find((p) => p.name === '전면 번호판 로고')!.price === 50000);
+const plate = added.find((p) => p.name === REAR_PLATE_LOGO)!;
+ok('rear plate copies price', plate.price === 50000);
+ok('rear plate copies grams', plate.grams === 262.15999999999997);
+ok('rear plate copies minutes', plate.minutes === 557);
+ok('rear plate copies filaments', JSON.stringify(plate.filaments) === JSON.stringify(front.filaments));
+ok('rear plate has since', typeof plate.since === 'number' && plate.since! > 0);
+const vent = added.find((p) => p.name === REAR_CAMERA_VENT)!;
+ok('vent placeholder price', vent.price === 10000);
+ok('vent placeholder grams', vent.grams === 20);
+ok('vent placeholder minutes', vent.minutes === 60);
+ok('vent default filament', JSON.stringify(vent.filaments) === JSON.stringify([{ typeId: 'default', grams: 20 }]));
+ok('vent has since', typeof vent.since === 'number' && vent.since! > 0);
+ok('additions migrate idempotent', migrateCatalogAdditions(added) === null);
+const buyerNames = buildCatalog(added.map((p) => ({ name: p.name, price: p.price || 0, retired: !!p.retiredAt }))).groups.flatMap((g) => g.options.map((o) => o.name));
+ok('buyer shows rear plate', buyerNames.includes(REAR_PLATE_LOGO));
+ok('buyer shows vent', buyerNames.includes(REAR_CAMERA_VENT));
+ok('buyer hides 기타 and shipping', !buyerNames.includes('기타') && !buyerNames.includes('우체국 택배'));
+console.log('catalog addition tests ok');

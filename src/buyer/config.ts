@@ -1,4 +1,4 @@
-import { HANDLE_COVER_FRONT, HANDLE_COVER_REAR, HANDLE_COVER_REAR_NOTE } from '../products';
+import { HANDLE_COVER_FRONT, HANDLE_COVER_REAR, HANDLE_COVER_REAR_NOTE, REAR_CAMERA_VENT, REAR_PLATE_LOGO } from '../products';
 /**
  * 구매자 페이지 설정.
  * APPS_SCRIPT_URL: scripts/apps-script/README.md 대로 배포한 웹 앱 주소 (…/exec)
@@ -54,7 +54,9 @@ export const CATALOG: BuyerGroup[] = [
   },
   { title: '견인고리 커버', desc: '기본색상은 레드 입니다. 원하시는 색상은 아래 요청사항에 적어 주세요.', options: [{ name: '견인고리 커버', label: '견인고리 커버', price: 8000 }] },
   { title: '사이버트럭 전면 번호판 로고', desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '전면 번호판 로고', label: '번호판 로고', price: 50000 }] },
+  { title: REAR_PLATE_LOGO, desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: REAR_PLATE_LOGO, label: REAR_PLATE_LOGO, price: 50000 }] },
   { title: '사이버트럭 비스트 앰블럼', desc: '기본색상 레드&화이트. 원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '비스트 앰블럼', label: '앰블럼', price: 5000 }] },
+  { title: REAR_CAMERA_VENT, options: [{ name: REAR_CAMERA_VENT, label: REAR_CAMERA_VENT, price: 10000 }] },
 ];
 export const SHIPPING = { name: '우체국 택배', label: '우체국 택배', price: 4500 };
 

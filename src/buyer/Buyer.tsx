@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct, guideForProduct } from './config';
 import { PhotoLightbox, photosOf, useLightbox } from './Lightbox';
+import { productImgProps, withRepoPhotos } from '../productPhotos';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
 import { TruckArt } from '../ui/Art';
@@ -33,7 +34,7 @@ function useShop(): { images: Record<string, string>; bank: { bank: string; numb
   useEffect(() => {
     if (apiReady()) void shopInfo().then(setInfo);
   }, []);
-  return { images: info?.images || {}, bank: info?.bank || BANK };
+  return { images: withRepoPhotos(info?.images || {}), bank: info?.bank || BANK };
 }
 
 async function copy(text: string): Promise<boolean> {
@@ -181,13 +182,14 @@ function OrderPage() {
       {!apiReady() && <NotReady />}
       {CATALOG.map((g, gi) => {
         const groupPhotos = photosOf(g.options.map((o) => o.name), shop.images, Object.fromEntries(g.options.map((o) => [o.name, o.label])));
-        const headSrc = shop.images[g.options[0].name];
+        const headName = g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
+        const headProps = headName ? productImgProps(headName, shop.images[headName]) : undefined;
         return (
         <section className="b-card b-prod" key={g.title}>
           <div className="b-prod-head">
-            {headSrc ? (
+            {headProps ? (
               <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
-                <img className="b-prod-img" src={headSrc} alt={g.title} loading="lazy" decoding="async" />
+                <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
               </button>
             ) : (
               <span className="b-prod-img b-prod-ph">{gi + 1}</span>
@@ -199,14 +201,14 @@ function OrderPage() {
           </div>
           {g.options.map((o) => {
             const n = qty[o.name] || 0;
-            const optSrc = shop.images[o.name];
-            const optPhotos = optSrc ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
+            const optProps = productImgProps(o.name, shop.images[o.name]);
+            const optPhotos = optProps ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
             return (
               <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
                 <div className="b-opt-row">
-                  {g.options.length > 1 && optSrc ? (
+                  {g.options.length > 1 && optProps ? (
                     <button type="button" className="b-opt-photo" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
-                      <img className="b-opt-img" src={optSrc} alt="" loading="lazy" decoding="async" />
+                      <img className="b-opt-img" alt="" loading="lazy" decoding="async" {...optProps} />
                     </button>
                   ) : null}
                   <button type="button" className="b-opt-main" onClick={() => bump(o.name, n ? -n : 1)}>
@@ -382,9 +384,9 @@ function LookupPage() {
                   {prog.map((p) => (
                     <li key={p.key} className={p.done >= p.qty ? 'full' : ''}>
                       <span className="b-pitem-name">
-                        {shop.images[p.key] ? (
-                          <button type="button" className="b-pitem-photo" onClick={() => lb.open([{ src: shop.images[p.key], alt: p.label }], 0)} aria-label={`${p.label} 사진 크게 보기`}>
-                            <img src={shop.images[p.key]} alt="" loading="lazy" decoding="async" />
+                        {productImgProps(p.key, shop.images[p.key]) ? (
+                          <button type="button" className="b-pitem-photo" onClick={() => lb.open(photosOf([p.key], shop.images, { [p.key]: p.label }), 0)} aria-label={`${p.label} 사진 크게 보기`}>
+                            <img alt="" loading="lazy" decoding="async" {...productImgProps(p.key, shop.images[p.key])!} />
                           </button>
                         ) : <i className={p.done >= p.qty ? 'b-pi done' : p.done > 0 || partPct(p.key, p.qty, p.done) !== null ? 'b-pi make' : 'b-pi'} />}
                         <span>

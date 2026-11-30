@@ -1,6 +1,7 @@
 import { SUSPICIOUS_GRAMS, SUSPICIOUS_MINUTES, formatDuration, loadProductionSettings, saveProductionSettings } from '../production';
 import { ImagePlus, Layers, Plus, TriangleAlert, X } from 'lucide-react';
-import { MAX_IMAGES_JSON, fileToThumb, imagesSize, renameProductImage, setProductImage, useProductImages } from '../productImages';
+import { MAX_IMAGES_JSON, fileToThumb, imagesSize, loadProductImages, renameProductImage, setProductImage, useProductImages } from '../productImages';
+import { repoPhoto } from '../productPhotos';
 import { useState } from 'react';
 import {
   DEFAULT_PRODUCTS,
@@ -339,7 +340,7 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
                     }}
                   />
                 </label>
-                {images[name] ? (
+                {images[name] && loadProductImages()[name] && !repoPhoto(name) ? (
                   <button
                     type="button"
                     className="pm-photo-del"

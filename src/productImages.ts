@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { SETTING_LS_KEYS, SETTINGS_APPLIED_EVENT, markSettingChanged } from './settingsMeta';
+import { withRepoPhotos } from './productPhotos';
 
 /**
  * 제품 사진 — 작은 썸네일(dataURL)을 설정 탭 'productImages' 행 하나에 {제품명: dataURL} 로 저장.
@@ -121,7 +122,7 @@ export function onImagesChanged(cb: () => void): () => void {
 }
 
 export function useProductImages(): ProductImages {
-  const [imgs, setImgs] = useState<ProductImages>(() => loadProductImages());
-  useEffect(() => onImagesChanged(() => setImgs(loadProductImages())), []);
+  const [imgs, setImgs] = useState<ProductImages>(() => withRepoPhotos(loadProductImages()));
+  useEffect(() => onImagesChanged(() => setImgs(withRepoPhotos(loadProductImages()))), []);
   return imgs;
 }

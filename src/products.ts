@@ -154,6 +154,13 @@ export const HANDLE_COVER_REAR = '손잡이커버(뒷자리)';
 export const HANDLE_COVER_REAR_NOTE = '⚠️ 2026년 7월 이후 생산 차량은 호환되지 않아요';
 const HANDLE_COVER_REAR_COLOR: ProductColor = { bg: '#5c3d0e', border: '#ca8a04', text: '#fde68a' };
 
+/** 전면 번호판 로고 바로 뒤에 넣는 새 제품 — 가격·중량·시간은 전면 값을 복사(나중에 수정) */
+export const REAR_PLATE_LOGO = '뒷자리 번호판 로고';
+/** 목록 맨 끝(기타·택배 앞)에 넣는 새 제품 — 가격·중량·시간은 임시값(나중에 수정) */
+export const REAR_CAMERA_VENT = '후면 카메라 밴틸';
+const REAR_PLATE_COLOR: ProductColor = { bg: '#1e3a5f', border: '#3b82f6', text: '#bfdbfe' };
+const REAR_CAMERA_VENT_COLOR: ProductColor = { bg: '#44403c', border: '#a8a29e', text: '#e7e5e4' };
+
 function halfFilaments(src: Product | undefined): { typeId: string; grams: number }[] | undefined {
   const fil = src?.filaments;
   if (!fil?.length) return undefined;
@@ -206,6 +213,55 @@ export function migrateHandleCovers(list: Product[]): Product[] | null {
   if (!hasFront) insert.push(front);
   if (!hasRear) insert.push(rear);
   out.splice(Math.max(0, at), 0, ...insert);
+  return out;
+}
+
+function copyFrontPlateAsRear(src: Product | undefined, since: number): Product {
+  const p: Product = {
+    name: REAR_PLATE_LOGO,
+    color: src?.color ? { ...src.color } : REAR_PLATE_COLOR,
+    price: typeof src?.price === 'number' ? src.price : 50000,
+    grams: typeof src?.grams === 'number' ? src.grams : 262.16,
+    minutes: typeof src?.minutes === 'number' ? src.minutes : 557,
+    since,
+  };
+  if (src?.filaments?.length) p.filaments = src.filaments.map((f) => ({ typeId: f.typeId, grams: f.grams }));
+  else p.filaments = [{ typeId: 'default', grams: 239.19 }, { typeId: 'ft-mvbipy1f-pjhu', grams: 22.97 }];
+  return p;
+}
+
+function placeholderRearCameraVent(since: number): Product {
+  return {
+    name: REAR_CAMERA_VENT,
+    color: REAR_CAMERA_VENT_COLOR,
+    price: 10000,
+    grams: 20,
+    minutes: 60,
+    filaments: [{ typeId: 'default', grams: 20 }],
+    since,
+  };
+}
+
+/** 카탈로그에 뒷자리 번호판 로고·후면 카메라 밴틸이 없으면 추가. 이미 있으면 그대로(기존 가격·사진 안 바꿈). */
+export function migrateCatalogAdditions(list: Product[]): Product[] | null {
+  const hasPlate = list.some((p) => p.name === REAR_PLATE_LOGO);
+  const hasVent = list.some((p) => p.name === REAR_CAMERA_VENT);
+  if (hasPlate && hasVent) return null;
+  const now = Date.now();
+  const out = list.slice();
+  if (!hasPlate) {
+    const frontIdx = out.findIndex((p) => p.name === '전면 번호판 로고');
+    const front = frontIdx >= 0 ? out[frontIdx] : undefined;
+    const at = frontIdx >= 0 ? frontIdx + 1 : out.length;
+    out.splice(Math.max(0, at), 0, copyFrontPlateAsRear(front, now));
+  }
+  if (!out.some((p) => p.name === REAR_CAMERA_VENT)) {
+    const specials = out
+      .map((p, i) => (p.name === '기타' || p.name === '우체국 택배' ? i : -1))
+      .filter((i) => i >= 0);
+    const at = specials.length ? Math.min(...specials) : out.length;
+    out.splice(at, 0, placeholderRearCameraVent(now));
+  }
   return out;
 }
 
@@ -326,8 +382,10 @@ export function getProducts(): Product[] {
                 typeof x === 'object' &&
                 !isColor((x as Record<string, unknown>).color),
             ));
-        const migrated = migrateHandleCovers(normalized);
-        const list = migrated || normalized;
+        const afterHandles = migrateHandleCovers(normalized);
+        const afterAdds = migrateCatalogAdditions(afterHandles || normalized);
+        const list = afterAdds || afterHandles || normalized;
+        const migrated = !!(afterHandles || afterAdds);
         registerProductLife(list);
         if (needsRewrite || migrated) {
           try {

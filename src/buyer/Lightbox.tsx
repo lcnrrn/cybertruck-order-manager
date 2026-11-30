@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { repoPhoto } from '../productPhotos';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
@@ -140,7 +141,7 @@ export function photosOf(names: string[], images: Record<string, string>, alts?:
   const seen = new Set<string>();
   const out: LightboxPhoto[] = [];
   for (const n of names) {
-    const src = images[n];
+    const src = repoPhoto(n)?.lg || images[n];
     if (!src || seen.has(src)) continue;
     seen.add(src);
     out.push({ src, alt: alts?.[n] || n });
