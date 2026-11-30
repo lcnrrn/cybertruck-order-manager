@@ -25,6 +25,8 @@ export type Product = {
   since?: number;
   /** 판매 중지 시각(ms) — 새 주문 화면·구매자 페이지에서 숨김. 그 전 주문은 계속 이 제품·가격으로 계산 */
   retiredAt?: number;
+  /** 구매자 주문 페이지·제품 선택 화면에 보이는 안내 문구 (제품 관리에서 수정) */
+  note?: string;
 };
 
 /** 제품 이름 → 판매 기간 (카탈로그를 읽을 때마다 갱신) — 주문 품목 매칭이 주문 시각 기준으로 제품을 고름 */
@@ -146,6 +148,8 @@ export const DEFAULT_PRODUCTS: Product[] = DEFAULT_NAMES.map((name, i) => ({
 export const HANDLE_COVER_SET = '손잡이 커버 Set (4EA)';
 export const HANDLE_COVER_FRONT = '손잡이커버(앞자리)';
 export const HANDLE_COVER_REAR = '손잡이커버(뒷자리)';
+/** 뒷자리 기본 호환 안내 — 제품 관리의 note 로 수정 가능 */
+export const HANDLE_COVER_REAR_NOTE = '⚠️ 2026년 7월 이후 생산 차량은 호환되지 않아요';
 const HANDLE_COVER_REAR_COLOR: ProductColor = { bg: '#5c3d0e', border: '#ca8a04', text: '#fde68a' };
 
 function halfFilaments(src: Product | undefined): { typeId: string; grams: number }[] | undefined {
@@ -159,6 +163,7 @@ function handleCoverFromSet(src: Product | undefined, name: string, color: Produ
   const filaments = halfFilaments(src);
   const p: Product = { name, color, price: 10000, grams, minutes, since };
   if (filaments?.length) p.filaments = filaments;
+  if (name === HANDLE_COVER_REAR) p.note = HANDLE_COVER_REAR_NOTE;
   return p;
 }
 
@@ -173,11 +178,16 @@ export function migrateHandleCovers(list: Product[]): Product[] | null {
   const src = setIdx >= 0 ? list[setIdx] : list.find((p) => p.name === '손잡이 커버');
   let changed = false;
   const out = list.map((p) => {
+    let next = p;
     if ((p.name === HANDLE_COVER_SET || p.name === '손잡이 커버') && !p.retiredAt) {
       changed = true;
-      return { ...p, retiredAt: Date.now() };
+      next = { ...next, retiredAt: Date.now() };
     }
-    return p;
+    if (p.name === HANDLE_COVER_REAR && !(next.note && next.note.trim())) {
+      changed = true;
+      next = { ...next, note: HANDLE_COVER_REAR_NOTE };
+    }
+    return next;
   });
   if (hasFront && hasRear) return changed ? out : null;
   const now = Date.now();
@@ -237,6 +247,7 @@ export function normalizeProducts(list: unknown): Product[] | null {
     let parts: ProductPart[] | undefined;
     let since: number | undefined;
     let retiredAt: number | undefined;
+    let note: string | undefined;
     if (typeof item === 'string') {
       name = item.trim();
     } else if (item && typeof item === 'object') {
@@ -249,6 +260,7 @@ export function normalizeProducts(list: unknown): Product[] | null {
       parts = normalizeParts(o.parts);
       if (typeof o.since === 'number' && o.since > 0) since = o.since;
       if (typeof o.retiredAt === 'number' && o.retiredAt > 0) retiredAt = o.retiredAt;
+      if (typeof o.note === 'string' && o.note.trim()) note = o.note.trim();
       if (Array.isArray(o.filaments)) {
         filaments = (o.filaments as unknown[])
           .filter((f): f is { typeId: string; grams: number } =>
@@ -266,6 +278,7 @@ export function normalizeProducts(list: unknown): Product[] | null {
     if (parts) p.parts = parts;
     if (since) p.since = since;
     if (retiredAt) p.retiredAt = retiredAt;
+    if (note) p.note = note;
     out.push(p);
     i += 1;
   }

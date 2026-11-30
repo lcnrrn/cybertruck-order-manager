@@ -270,7 +270,12 @@ export function OrderForm({
             {orderedSelected().map((name) => (
               <li key={name} className={priceOf(name) === 0 && catalogPrice(name) > 0 ? 'is-service' : ''}>
                 <div className="qty-line">
-                  <span className="qty-name" title={name}>{name}</span>
+                  <span className="qty-name" title={name}>
+                    {name}
+                    {products.find((p) => p.name === name)?.note ? (
+                      <em className="qty-warn">{products.find((p) => p.name === name)?.note}</em>
+                    ) : null}
+                  </span>
                   <span className="qty-stepper">
                     <button type="button" className="btn-icon" aria-label="수량 빼기" onClick={() => changeQty(name, -1)} disabled={(qty[name] || 1) <= 1}>−</button>
                     <b>{qty[name] || 1}</b>

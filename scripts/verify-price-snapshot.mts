@@ -76,4 +76,12 @@ ok('buyer shows front and rear', (() => {
   return buyerNames.includes(HANDLE_COVER_FRONT) && buyerNames.includes(HANDLE_COVER_REAR);
 })());
 ok('alias score', scoreCatalogMatch('손잡이 커버 1set', HANDLE_COVER_FRONT) === 99);
+const { HANDLE_COVER_REAR_NOTE, migrateHandleCovers: mig2 } = await import('../src/products.ts');
+ok('rear default note after migrate', migrated.find((p) => p.name === HANDLE_COVER_REAR)!.note === HANDLE_COVER_REAR_NOTE);
+ok('note migrate idempotent if already set', mig2(migrated) === null);
+const buyerRear = buildCatalog(migrated.map((p) => ({ name: p.name, price: p.price || 0, retired: !!p.retiredAt }))).groups.flatMap((g) => g.options).find((o) => o.name === HANDLE_COVER_REAR);
+const buyerFront = buildCatalog(migrated.map((p) => ({ name: p.name, price: p.price || 0, retired: !!p.retiredAt }))).groups.flatMap((g) => g.options).find((o) => o.name === HANDLE_COVER_FRONT);
+ok('buyer rear shows compatibility note', buyerRear?.note === HANDLE_COVER_REAR_NOTE);
+ok('buyer front has no note', !buyerFront?.note);
+ok('custom note wins over default', buildCatalog([{ name: HANDLE_COVER_REAR, price: 10000, note: '직접 수정한 안내' }]).groups.flatMap((g) => g.options).find((o) => o.name === HANDLE_COVER_REAR)?.note === '직접 수정한 안내');
 console.log('handle-cover split tests ok');

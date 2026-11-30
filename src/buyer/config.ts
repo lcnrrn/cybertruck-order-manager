@@ -1,3 +1,4 @@
+import { HANDLE_COVER_FRONT, HANDLE_COVER_REAR, HANDLE_COVER_REAR_NOTE } from '../products';
 /**
  * 구매자 페이지 설정.
  * APPS_SCRIPT_URL: scripts/apps-script/README.md 대로 배포한 웹 앱 주소 (…/exec)
@@ -20,6 +21,8 @@ export interface BuyerOption {
   name: string;
   label: string;
   price: number;
+  /** 선택 화면에 보이는 안내 (호환 주의 등) */
+  note?: string;
 }
 export interface BuyerGroup {
   title: string;
@@ -43,8 +46,8 @@ export const CATALOG: BuyerGroup[] = [
   {
     title: '운전석/조수석 손잡이 커버',
     options: [
-      { name: '손잡이커버(앞자리)', label: '손잡이커버(앞자리)', price: 10000 },
-      { name: '손잡이커버(뒷자리)', label: '손잡이커버(뒷자리)', price: 10000 },
+      { name: HANDLE_COVER_FRONT, label: HANDLE_COVER_FRONT, price: 10000 },
+      { name: HANDLE_COVER_REAR, label: HANDLE_COVER_REAR, price: 10000, note: HANDLE_COVER_REAR_NOTE },
     ],
   },
   { title: '견인고리 커버', desc: '기본색상은 레드 입니다. 원하시는 색상은 아래 요청사항에 적어 주세요.', options: [{ name: '견인고리 커버', label: '견인고리 커버', price: 8000 }] },
@@ -62,7 +65,7 @@ export function epostTrackUrl(no: string): string {
   return `https://service.epost.go.kr/trace.RetrieveDomRigiTraceList.comm?sid1=${encodeURIComponent(no.replace(/\D/g, ''))}`;
 }
 
-export interface LiveProduct { name: string; price: number; retired?: boolean }
+export interface LiveProduct { name: string; price: number; retired?: boolean; note?: string }
 
 /** 판매 중지된 제품(기존 주문 계산용으로만 남김) — 주문 페이지에 안 보임. Apps Script 가 retired 를 안 보내도 숨김 */
 export const RETIRED_NAMES = ['손잡이 커버 Set (4EA)', '손잡이 커버'];
@@ -83,11 +86,31 @@ export function buildCatalog(live: LiveProduct[] | null): { groups: BuyerGroup[]
     if (g) {
       if (used.has(g)) continue;
       used.add(g);
-      groups.push({ ...g, options: g.options.filter((o) => price.has(o.name)).map((o) => ({ ...o, price: price.get(o.name)! })) });
+      const notes = new Map(live.map((x) => [x.name, (x.note || '').trim()]));
+      groups.push({
+        ...g,
+        options: g.options.filter((o) => price.has(o.name)).map((o) => ({
+          ...o,
+          price: price.get(o.name)!,
+          note: notes.get(o.name) || o.note,
+        })),
+      });
     } else {
-      groups.push({ title: p.name, options: [{ name: p.name, label: p.name, price: p.price }] });
+      groups.push({ title: p.name, options: [{ name: p.name, label: p.name, price: p.price, note: p.note }] });
     }
   }
   const sp = price.get(SHIPPING.name);
   return { groups, shipping: { ...SHIPPING, price: typeof sp === 'number' ? sp : SHIPPING.price } };
+}
+
+/** 조회 화면 등에서 제품 안내 문구 — live note 우선, 없으면 기본 카탈로그 */
+export function noteForProduct(name: string, live?: LiveProduct[] | null): string | undefined {
+  const fromLive = live?.find((p) => p.name === name)?.note?.trim();
+  if (fromLive) return fromLive;
+  for (const g of CATALOG) {
+    const n = g.options.find((o) => o.name === name)?.note?.trim();
+    if (n) return n;
+  }
+  if (name === HANDLE_COVER_REAR) return HANDLE_COVER_REAR_NOTE;
+  return undefined;
 }

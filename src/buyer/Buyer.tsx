@@ -17,7 +17,7 @@ import {
   Sparkles,
   Truck,
 } from 'lucide-react';
-import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl } from './config';
+import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct } from './config';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
 import { TruckArt } from '../ui/Art';
@@ -197,7 +197,10 @@ function OrderPage() {
                 <button type="button" className="b-opt-main" onClick={() => bump(o.name, n ? -n : 1)}>
                   <span className="b-check">{n ? <Check size={15} strokeWidth={3} /> : null}</span>
                   {g.options.length > 1 && shop.images[o.name] ? <img className="b-opt-img" src={shop.images[o.name]} alt="" /> : null}
-                  <span className="b-opt-label">{o.label}</span>
+                  <span className="b-opt-label">
+                    {o.label}
+                    {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
+                  </span>
                   <span className="b-price">{won(o.price)}</span>
                 </button>
                 {n > 0 && (
@@ -355,7 +358,10 @@ function LookupPage() {
                     <li key={p.key} className={p.done >= p.qty ? 'full' : ''}>
                       <span className="b-pitem-name">
                         {shop.images[p.key] ? <img src={shop.images[p.key]} alt="" /> : <i className={p.done >= p.qty ? 'b-pi done' : p.done > 0 || partPct(p.key, p.qty, p.done) !== null ? 'b-pi make' : 'b-pi'} />}
-                        {p.label}
+                        <span>
+                          {p.label}
+                          {noteForProduct(p.key) ? <em className="b-opt-warn">{noteForProduct(p.key)}</em> : null}
+                        </span>
                       </span>
                       <b>{p.done >= p.qty ? '완료' : partPct(p.key, p.qty, p.done) !== null ? `${p.qty > 1 ? `${p.done}/${p.qty} · ` : ''}${partPct(p.key, p.qty, p.done)}%` : `${p.done}/${p.qty}`}</b>
                     </li>

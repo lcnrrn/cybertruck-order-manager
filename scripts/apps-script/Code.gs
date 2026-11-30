@@ -34,7 +34,11 @@ function setting_(key) {
 function catalog_() {
   var list = setting_('products') || [];
   return list.filter(function (p) { return p && p.name && p.name !== '기타'; })
-    .map(function (p) { return { name: String(p.name), price: Number(p.price) || 0, retired: !!(p.retiredAt && p.retiredAt <= Date.now()) }; });
+    .map(function (p) {
+      var out = { name: String(p.name), price: Number(p.price) || 0, retired: !!(p.retiredAt && p.retiredAt <= Date.now()) };
+      if (p.note) out.note = String(p.note);
+      return out;
+    });
 }
 
 function shopBank_() {

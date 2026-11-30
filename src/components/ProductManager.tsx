@@ -184,6 +184,19 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
     setEditingColorFor(null);
   }
 
+  function setNote(name: string, raw: string) {
+    const note = raw.trim();
+    onChange(
+      products.map((p) => {
+        if (p.name !== name) return p;
+        const next = { ...p };
+        if (note) next.note = note;
+        else delete next.note;
+        return next;
+      }),
+    );
+  }
+
   function setNumber(name: string, key: 'price' | 'minutes', raw: string) {
     const digits = raw.replace(/[^\d.]/g, '');
     onChange(
@@ -431,6 +444,16 @@ export function ProductManager({ products, onChange: rawOnChange, onClose, filam
                 </label>
                 )}
               </div>
+              <label className="pm-catalog-note">
+                <span>안내 문구 (주문 페이지에 표시)</span>
+                <textarea
+                  defaultValue={product.note ?? ''}
+                  rows={2}
+                  placeholder="예) 호환 안내"
+                  onBlur={(e) => setNote(name, e.target.value)}
+                  aria-label={`${name} 안내 문구`}
+                />
+              </label>
               {(() => {
                 const parts = product.parts || [];
                 if (!parts.length) {
