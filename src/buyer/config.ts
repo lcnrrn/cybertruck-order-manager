@@ -43,8 +43,9 @@ export const CATALOG: BuyerGroup[] = [
       { name: 'DC콤보+J1772+아울렛', label: 'DC콤보+J1772+아울렛(V2L)', price: 30000 },
     ],
   },
-  { title: '안전벨트 클립', options: [{ name: '안전벨트 클립 (뒷자석 3개)', label: '뒷자석 3개', price: 5000 }] },
+  { title: '안전벨트 클립', options: [{ name: '안전벨트 클립 (뒷자석 3개)', label: '뒷자석 3개', price: 7000 }] },
   { title: '트럭 MAT', desc: '주문 후 최소 15일 주문 기간이 소요 됩니다.', options: [{ name: '트럭 MAT', label: '트럭 mat 48EA', price: 350000 }] },
+  { title: 'TPU 연결 파츠', options: [{ name: 'TPU 연결 파츠', label: 'TPU 연결 파츠', price: 20000 }] },
   {
     title: '운전석/조수석 손잡이 커버',
     options: [
@@ -53,10 +54,11 @@ export const CATALOG: BuyerGroup[] = [
     ],
   },
   { title: '견인고리 커버', desc: '기본색상은 레드 입니다. 원하시는 색상은 아래 요청사항에 적어 주세요.', options: [{ name: '견인고리 커버', label: '견인고리 커버', price: 8000 }] },
-  { title: '사이버트럭 전면 번호판 로고', desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '전면 번호판 로고', label: '번호판 로고', price: 50000 }] },
-  { title: REAR_PLATE_LOGO, desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: REAR_PLATE_LOGO, label: REAR_PLATE_LOGO, price: 50000 }] },
+  { title: '사이버트럭 전면 번호판 로고', desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '전면 번호판 로고', label: '번호판 로고', price: 60000 }] },
+  { title: REAR_PLATE_LOGO, desc: '원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: REAR_PLATE_LOGO, label: REAR_PLATE_LOGO, price: 15000 }] },
   { title: '사이버트럭 비스트 앰블럼', desc: '기본색상 레드&화이트. 원하시는 색상으로 변경 가능. 아래 요청사항에 적어 주세요.', options: [{ name: '비스트 앰블럼', label: '앰블럼', price: 5000 }] },
-  { title: REAR_CAMERA_VENT, options: [{ name: REAR_CAMERA_VENT, label: REAR_CAMERA_VENT, price: 10000 }] },
+  { title: REAR_CAMERA_VENT, options: [{ name: REAR_CAMERA_VENT, label: REAR_CAMERA_VENT, price: 18000 }] },
+  { title: '스타링크 거치대(실내+트럭내부)', options: [{ name: '스타링크 거치대(실내+트럭내부)', label: '스타링크 거치대(실내+트럭내부)', price: 5000 }] },
 ];
 export const SHIPPING = { name: '우체국 택배', label: '우체국 택배', price: 4500 };
 
