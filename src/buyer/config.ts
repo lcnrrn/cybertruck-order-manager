@@ -48,8 +48,8 @@ export const CATALOG: BuyerGroup[] = [
   {
     title: '운전석/조수석 손잡이 커버',
     options: [
-      { name: HANDLE_COVER_FRONT, label: HANDLE_COVER_FRONT, price: 10000 },
-      { name: HANDLE_COVER_REAR, label: HANDLE_COVER_REAR, price: 10000, note: HANDLE_COVER_REAR_NOTE },
+      { name: HANDLE_COVER_FRONT, label: HANDLE_COVER_FRONT, price: 12000 },
+      { name: HANDLE_COVER_REAR, label: HANDLE_COVER_REAR, price: 13000, note: HANDLE_COVER_REAR_NOTE },
     ],
   },
   { title: '견인고리 커버', desc: '기본색상은 레드 입니다. 원하시는 색상은 아래 요청사항에 적어 주세요.', options: [{ name: '견인고리 커버', label: '견인고리 커버', price: 8000 }] },
