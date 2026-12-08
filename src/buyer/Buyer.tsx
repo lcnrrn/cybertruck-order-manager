@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react';
+import { StrictMode, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BadgeCheck,
@@ -22,7 +22,6 @@ import { PhotoLightbox, photosOf, useLightbox } from './Lightbox';
 import { productImgProps, withRepoPhotos } from '../productPhotos';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
-import { TruckArt } from '../ui/Art';
 import './buyer.css';
 
 const won = (n: number) => `${n.toLocaleString('ko-KR')}원`;
@@ -64,8 +63,6 @@ function Header({ sub, page }: { sub: string; page: 'order' | 'lookup' }) {
   return (
     <header className="b-head">
       <div className="b-hero">
-        <TruckArt className="b-truck" />
-        <span className="b-eyebrow">CYBERTRUCK ACCESSORIES · 3D PRINT</span>
         <h1>Cybertruck 전용 액세서리</h1>
         <p>{sub}</p>
       </div>
@@ -146,128 +143,187 @@ function OrderPage() {
     }
   };
 
+  const cartRef = useRef<HTMLElement | null>(null);
+  const rows = useMemo(() => CATALOG.flatMap((g) => g.options.map((o) => ({ g, o }))), [CATALOG]);
+  const cartRows = rows.filter(({ o }) => (qty[o.name] || 0) > 0);
+  const toCart = () => cartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   if (done)
     return (
-      <div className="b-wrap">
+      <>
         <Header sub="주문이 접수됐어요" page="order" />
-        <div className="b-card b-ok">
-          <div className="b-ok-icon"><BadgeCheck size={40} /></div>
-          <h2>주문 완료! 감사합니다</h2>
-          {done.orderNo ? <p className="b-ok-no">주문번호 <b>{done.orderNo}</b></p> : null}
-          <ul className="b-ok-items">
-            {done.items.map(([k, v]) => (
-              <li key={k}><span>{all.find((o) => o.name === k)?.label || k}</span><b>{v}개</b></li>
-            ))}
-            <li><span>{SHIPPING.label}</span><b>{won(SHIPPING.price)}</b></li>
-          </ul>
-        </div>
-        <BankCard bank={shop.bank} amount={done.total} />
-        <ol className="b-howto">
-          <li><span className="b-dot"><Banknote size={15} /></span><div><b>입금해 주세요</b><small>입금자명 「{done.payer}」 으로 보내 주시면 확인이 빨라요.</small></div></li>
-          <li><span className="b-dot"><Hammer size={15} /></span><div><b>입금 확인 후 제작 시작</b><small>주문받은 뒤 하나하나 출력해요.</small></div></li>
-          <li><span className="b-dot"><Truck size={15} /></span><div><b>우체국 택배로 발송</b><small>송장번호는 「내 주문 조회」에서 바로 볼 수 있어요.</small></div></li>
-        </ol>
-        <a className="b-btn b-btn-wide" href={`${BASE}lookup.html`}><Search size={18} />내 주문 조회하기</a>
-        <p className="b-muted b-small b-center">조회는 성함 + 전화번호 뒷 4자리로 해요.</p>
-      </div>
+        <main className="b-wrap b-narrow">
+          <section className="b-card b-ok">
+            <div className="b-ok-icon"><BadgeCheck size={40} /></div>
+            <h2>주문 완료! 감사합니다</h2>
+            {done.orderNo ? <p className="b-ok-no"><span className="b-ok-label">주문번호</span><b>{done.orderNo}</b></p> : null}
+            <ul className="b-ok-items">
+              {done.items.map(([k, v]) => (
+                <li key={k}><span>{all.find((o) => o.name === k)?.label || k}</span><b>{v}개</b></li>
+              ))}
+              <li><span>{SHIPPING.label}</span><b>{won(SHIPPING.price)}</b></li>
+            </ul>
+          </section>
+          <BankCard bank={shop.bank} amount={done.total} />
+          <section className="b-card">
+            <h2 className="b-h">다음 순서</h2>
+            <ol className="b-howto">
+              <li><span className="b-dot"><Banknote size={15} /></span><div><b>입금해 주세요</b><small>입금자명 「{done.payer}」 으로 보내 주시면 확인이 빨라요.</small></div></li>
+              <li><span className="b-dot"><Hammer size={15} /></span><div><b>입금 확인 후 제작 시작</b><small>주문받은 뒤 하나하나 출력해요.</small></div></li>
+              <li><span className="b-dot"><Truck size={15} /></span><div><b>우체국 택배로 발송</b><small>송장번호는 「내 주문 조회」에서 바로 볼 수 있어요.</small></div></li>
+            </ol>
+            <a className="b-btn b-btn-wide" href={`${BASE}lookup.html`}><Search size={18} />내 주문 조회하기</a>
+            <p className="b-muted b-small b-center">조회는 성함 + 전화번호 뒷 4자리로 해요.</p>
+          </section>
+        </main>
+      </>
     );
 
   return (
-    <div className="b-wrap">
+    <>
       <Header sub="주문 후 하나하나 직접 출력해서 보내 드려요" page="order" />
-      <div className="b-card b-notice">
-        <Sparkles size={16} />
-        <span>모든 프린트 작업은 주문 후 작업에 들어가며, 기본 색상은 Black으로 합니다. 다른 색상을 요청하시면 가능은 합니다.</span>
-      </div>
-      {!apiReady() && <NotReady />}
-      {CATALOG.map((g, gi) => {
-        const groupPhotos = photosOf(g.options.map((o) => o.name), shop.images, Object.fromEntries(g.options.map((o) => [o.name, o.label])));
-        const headName = g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
-        const headProps = headName ? productImgProps(headName, shop.images[headName]) : undefined;
-        return (
-        <section className="b-card b-prod" key={g.title}>
-          <div className="b-prod-head">
-            {headProps ? (
-              <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
-                <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
-              </button>
-            ) : (
-              <span className="b-prod-img b-prod-ph">{gi + 1}</span>
-            )}
-            <div>
-              <h3>{g.title}</h3>
-              {g.desc && <p className="b-muted b-small">{g.desc}</p>}
-            </div>
-          </div>
-          {g.options.map((o) => {
-            const n = qty[o.name] || 0;
-            const optProps = productImgProps(o.name, shop.images[o.name]);
-            const optPhotos = optProps ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
-            return (
-              <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
-                <div className="b-opt-row">
-                  {g.options.length > 1 && optProps ? (
-                    <button type="button" className="b-opt-photo" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
-                      <img className="b-opt-img" alt="" loading="lazy" decoding="async" {...optProps} />
-                    </button>
-                  ) : null}
-                  <button type="button" className="b-opt-main" onClick={() => bump(o.name, n ? -n : 1)}>
-                    <span className="b-check">{n ? <Check size={15} strokeWidth={3} /> : null}</span>
-                    <span className="b-opt-label">
-                      {o.label}
-                      {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
-                    </span>
-                    <span className="b-price">{won(o.price)}</span>
-                  </button>
-                </div>
-                {n > 0 && (
-                  <div className="b-qty">
-                    <button type="button" onClick={() => bump(o.name, -1)} aria-label="빼기"><Minus size={18} /></button>
-                    <span>{n}개</span>
-                    <button type="button" onClick={() => bump(o.name, 1)} aria-label="더하기"><Plus size={18} /></button>
-                  </div>
-                )}
-                {o.guideUrl ? (
-                  <a className="b-guide" href={o.guideUrl} target="_blank" rel="noopener noreferrer">▶ 설치 방법 보기</a>
-                ) : null}
-              </div>
-            );
-          })}
-        </section>
-        );
-      })}
-      <section className="b-card">
-        <h3 className="b-sec"><Truck size={17} />택배비용 <em>필수</em></h3>
-        <div className="b-opt on"><div className="b-opt-main"><span className="b-check"><Check size={15} strokeWidth={3} /></span><span className="b-opt-label">{SHIPPING.label}</span><span className="b-price">{won(SHIPPING.price)}</span></div></div>
-      </section>
-      <section className="b-card b-fields">
-        <h3 className="b-sec"><ClipboardList size={17} />받는 분 정보</h3>
-        <label>카페 닉네임 <em>필수</em><input value={f.nick} onChange={set('nick')} autoComplete="nickname" maxLength={30} /></label>
-        <label>성함 <em>필수</em><input value={f.name} onChange={set('name')} autoComplete="name" maxLength={30} /></label>
-        <label>연락처 <em>필수</em><input value={f.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" placeholder="010-0000-0000" maxLength={13} /></label>
-        <label>주소 <em>필수</em><textarea value={f.address} onChange={set('address')} autoComplete="street-address" rows={2} maxLength={200} placeholder="동·호수까지 적어 주세요" /></label>
-        <label>입금자명 <span className="b-muted">(성함과 다를 때만)</span><input value={f.payer} onChange={set('payer')} maxLength={30} /></label>
-        <label>요청사항 <span className="b-muted">(색상 변경 등)</span><textarea value={f.memo} onChange={set('memo')} rows={2} maxLength={500} placeholder="예) 견인고리 커버 블랙 / 앰블럼 화이트" /></label>
-        <input className="b-hp" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} aria-hidden="true" />
-      </section>
-      <section className="b-card">
-        <label className="b-agree">
-          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-          <span><ShieldCheck size={16} /> 개인정보 수집·이용에 동의합니다 <em>필수</em></span>
-        </label>
-        <p className="b-muted b-small">수집 항목: 카페 닉네임, 성함, 연락처, 주소, 입금자명 · 목적: 주문 제작, 입금 확인, 택배 발송 및 배송 안내 · 보관: 발송 완료 후 1년까지 보관 후 파기. 동의하지 않으면 주문할 수 없어요.</p>
-      </section>
-      <div className="b-bar">
-        <div>
-          <div className="b-muted b-small">{count ? `제품 ${count}개 + 택배비` : '제품을 골라 주세요'}</div>
-          <b>{won(total)}</b>
+      <main className="b-wrap b-wide">
+        <div className="b-notice">
+          <Sparkles size={16} />
+          <span>모든 프린트 작업은 주문 후 작업에 들어가며, 기본 색상은 Black으로 합니다. 다른 색상을 요청하시면 가능은 합니다.</span>
         </div>
-        <button type="button" className="b-btn" disabled={busy || !apiReady() || !liveLoaded} onClick={submit}>{busy ? '보내는 중…' : '주문하기'}</button>
+        {!apiReady() && <NotReady />}
+        <section className="b-card">
+          <h2 className="b-h">① 제품 선택</h2>
+          <div className="b-grid">
+            {CATALOG.map((g, gi) => {
+              const groupPhotos = photosOf(g.options.map((o) => o.name), shop.images, Object.fromEntries(g.options.map((o) => [o.name, o.label])));
+              const headName = g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
+              const headProps = headName ? productImgProps(headName, shop.images[headName]) : undefined;
+              const multi = g.options.length > 1;
+              const picked = g.options.some((o) => (qty[o.name] || 0) > 0);
+              return (
+                <article className={`b-product${picked ? ' on' : ''}`} key={g.title}>
+                  {headProps ? (
+                    <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
+                      <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
+                    </button>
+                  ) : (
+                    <span className="b-prod-img b-prod-ph">{gi + 1}</span>
+                  )}
+                  <div className="b-pbody">
+                    <div className="b-pnum">No.{gi + 1}</div>
+                    <h3 className="b-pname">{g.title}</h3>
+                    {g.desc && <p className="b-pdesc">{g.desc}</p>}
+                    {g.options.map((o) => {
+                      const n = qty[o.name] || 0;
+                      const optProps = productImgProps(o.name, shop.images[o.name]);
+                      const optPhotos = optProps ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
+                      return (
+                        <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
+                          {multi ? (
+                            <div className={`cardOptionChip${n ? ' selected' : ''}`}>
+                              {optProps ? (
+                                <button type="button" className="b-chip-thumb" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
+                                  <img alt="" loading="lazy" decoding="async" {...optProps} />
+                                </button>
+                              ) : null}
+                              <button type="button" className="b-chip-main" aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
+                                <span className="b-chip-check">{n ? <Check size={13} strokeWidth={3} /> : null}</span>
+                                <span className="b-chip-label">{o.label}</span>
+                                <span className="b-chip-price">{won(o.price)}</span>
+                              </button>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="b-price">{won(o.price)}</div>
+                              <button type="button" className={`b-add${n ? ' on' : ''}`} aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
+                                {n ? <><Check size={16} strokeWidth={3} /> 담김 · {n}개</> : <><Plus size={16} /> 담기</>}
+                              </button>
+                            </>
+                          )}
+                          {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
+                          {o.guideUrl ? (
+                            <a className="b-guide" href={o.guideUrl} target="_blank" rel="noopener noreferrer"><span>▶ 설치 방법 보기</span><b>›</b></a>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="b-card" ref={cartRef} id="b-cart">
+          <h2 className="b-h">② 장바구니 / 수량</h2>
+          {cartRows.length ? (
+            cartRows.map(({ g, o }) => {
+              const n = qty[o.name] || 0;
+              return (
+                <div className="b-cartItem" key={o.name}>
+                  <div className="b-cartTop">
+                    <div>
+                      {g.title !== o.label ? <div className="b-pnum">{g.title}</div> : null}
+                      <div className="b-cartName">{o.label}</div>
+                      <div className="b-muted b-small">개당 {won(o.price)}</div>
+                    </div>
+                    <button type="button" className="b-remove" onClick={() => bump(o.name, -n)}>삭제</button>
+                  </div>
+                  <div className="b-qtyBox">
+                    <span className="b-qtyLabel">수량</span>
+                    <div className="b-qty">
+                      <button type="button" onClick={() => bump(o.name, -1)} aria-label="빼기"><Minus size={18} /></button>
+                      <span>{n}개</span>
+                      <button type="button" onClick={() => bump(o.name, 1)} aria-label="더하기"><Plus size={18} /></button>
+                    </div>
+                  </div>
+                  <div className="b-subtotal">{won(n * o.price)}</div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="b-cartEmpty">아직 담은 제품이 없어요. 위에서 제품을 골라 주세요.</div>
+          )}
+          <div className="b-summary">
+            <div className="b-sumRow"><span>제품 금액</span><b>{won(sub)}</b></div>
+            <div className="b-sumRow"><span><Truck size={15} /> 택배비용 <em>필수</em> · {SHIPPING.label}</span><b>{won(SHIPPING.price)}</b></div>
+            <div className="b-sumRow grand"><span>{count ? `제품 ${count}개 + 택배비` : '제품을 골라 주세요'}</span><b>{won(total)}</b></div>
+          </div>
+        </section>
+
+        <section className="b-card b-fields">
+          <h2 className="b-h"><ClipboardList size={18} /> ③ 주문자 · 배송 정보</h2>
+          <div className="b-fgrid">
+            <label>카페 닉네임 <em>필수</em><input value={f.nick} onChange={set('nick')} autoComplete="nickname" maxLength={30} /></label>
+            <label>성함 <em>필수</em><input value={f.name} onChange={set('name')} autoComplete="name" maxLength={30} /></label>
+            <label>연락처 <em>필수</em><input value={f.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" placeholder="010-0000-0000" maxLength={13} /></label>
+            <label>입금자명 <span className="b-muted">(성함과 다를 때만)</span><input value={f.payer} onChange={set('payer')} maxLength={30} /></label>
+            <label className="b-full">주소 <em>필수</em><textarea value={f.address} onChange={set('address')} autoComplete="street-address" rows={2} maxLength={200} placeholder="동·호수까지 적어 주세요" /></label>
+            <label className="b-full">요청사항 <span className="b-muted">(색상 변경 등)</span><textarea value={f.memo} onChange={set('memo')} rows={2} maxLength={500} placeholder="예) 견인고리 커버 블랙 / 앰블럼 화이트" /></label>
+          </div>
+          <input className="b-hp" tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} aria-hidden="true" />
+        </section>
+
+        <section className="b-card">
+          <h2 className="b-h"><ShieldCheck size={18} /> ④ 동의 · 입금 안내</h2>
+          <label className="b-agree">
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+            <span>개인정보 수집·이용에 동의합니다 <em>필수</em></span>
+          </label>
+          <p className="b-notice-text">수집 항목: 카페 닉네임, 성함, 연락처, 주소, 입금자명 · 목적: 주문 제작, 입금 확인, 택배 발송 및 배송 안내 · 보관: 발송 완료 후 1년까지 보관 후 파기. 동의하지 않으면 주문할 수 없어요.</p>
+          <div className="b-bankline"><Banknote size={16} /><span>입금 계좌: {bankLabel(shop.bank)} (예금주 {shop.bank.holder})</span></div>
+          <button type="button" className="b-submit" disabled={busy || !apiReady() || !liveLoaded} onClick={submit}>{busy ? '보내는 중…' : '주문하기'}</button>
+          {err && <div className="b-err" role="alert">{err}</div>}
+        </section>
+      </main>
+      <div className="b-bar">
+        <div className="b-bar-in">
+          <div className="b-bar-info">
+            <div className="b-bar-count">🛒 {count ? `제품 ${count}개 + 택배비` : '제품을 골라 주세요'}</div>
+            <b>{won(total)}</b>
+          </div>
+          <button type="button" className="b-bar-btn" onClick={toCart}>주문내용 보기</button>
+        </div>
       </div>
-      {err && <div className="b-err" role="alert">{err}</div>}
-      <p className="b-muted b-small b-center">입금 계좌: {bankLabel(shop.bank)} (예금주 {shop.bank.holder})</p>
       {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -328,8 +384,9 @@ function LookupPage() {
   }, []);
 
   return (
-    <div className="b-wrap">
+    <>
       <Header sub="성함과 전화번호 뒷 4자리로 내 주문만 볼 수 있어요" page="lookup" />
+      <main className="b-wrap b-narrow">
       {!apiReady() && <NotReady />}
       <section className="b-card b-fields">
         <label>성함<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={30} /></label>
@@ -425,8 +482,9 @@ function LookupPage() {
           </section>
         );
       })}
+      </main>
       {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
-    </div>
+    </>
   );
 }
 
