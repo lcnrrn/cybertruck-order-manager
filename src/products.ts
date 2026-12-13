@@ -550,6 +550,24 @@ export function scoreCatalogMatch(part: string, catalogName: string): number {
 }
 
 /**
+ * 나중에 추가된 제품(since)이라도, 품목 조각이 제품 이름과 똑같으면(정규화 후 일치 포함) 그 제품으로 봄.
+ * 주문 수정에서 나중에 생긴 제품을 직접 골라 저장하면 품목에 정확한 이름이 적히는데,
+ * since 때문에 다시 메모로 밀려나 "추가가 안 되는" 문제를 막음. 비슷한 글자(퍼지) 매칭은 그대로 since 를 따름.
+ */
+export function exactLaterProduct(text: string, allNames: string[], at: number | undefined): string | null {
+  const cleaned = stripItemPrices(text).trim();
+  if (!cleaned || isRequestPart(cleaned)) return null;
+  const key = normalizeMatchKey(cleaned);
+  for (const name of allNames) {
+    if (nameAvailableAt(name, at)) continue;
+    const l = LIFE.get(name);
+    if (!l?.since) continue;
+    if (cleaned === name || (key && key === normalizeMatchKey(name))) return name;
+  }
+  return null;
+}
+
+/**
  * Split items by ` / ` or `,` and match catalog names (best-effort).
  * Strips price tokens first. Unmatched fragments become the free-text note.
  */
@@ -578,7 +596,6 @@ export function parseItemsAgainstCatalog(
   const allNames = catalog.map((c) => (typeof c === 'string' ? c : c.name));
   const liveNames = allNames.filter((n) => nameAvailableAt(n, when));
   const spare = allNames.filter((n) => !liveNames.includes(n) && nameAvailableAt(n, when, true));
-  const names = [...liveNames, ...spare];
 
   const parts = raw
     .split(/\s*\/\s*|\s*,\s*/)
@@ -612,11 +629,11 @@ export function parseItemsAgainstCatalog(
       continue;
     }
     const sp = splitItemQty(part);
-    const whole = bestName(part);
+    const whole = bestName(part) ?? exactLaterProduct(part, allNames, when);
     let name = whole;
     let n = 1;
     if (sp.qty > 1) {
-      const stripped = bestName(sp.text);
+      const stripped = bestName(sp.text) ?? exactLaterProduct(sp.text, allNames, when);
       const countsInWhole = whole ? Array.from(whole.matchAll(/(\d{1,3})\s*(?:개|ea|세트|셋트|set|pcs)/gi)).map((m) => Number(m[1])) : [];
       // 제품명 자체에 들어 있는 개수(예: '(풀셋 5개)')는 수량이 아님
       if (!sp.explicit && whole && countsInWhole.includes(sp.qty) && (!stripped || stripped === whole)) {
@@ -634,7 +651,8 @@ export function parseItemsAgainstCatalog(
   }
 
   return {
-    selected: names.filter((n) => qty[n]),
+    // since 이후 제품이라도 이름이 똑같아서 잡힌 품목은 선택 목록에 포함 (카탈로그 순서 유지)
+    selected: allNames.filter((n) => qty[n]),
     note: extras.join(' / '),
     qty,
   };

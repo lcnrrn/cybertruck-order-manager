@@ -1,6 +1,6 @@
 import { markSettingChanged as _markProd } from './settingsMeta';
 import type { Order } from './types';
-import { nameAvailableAt, scoreCatalogMatch, stripItemPrices, type Product, type ProductPart } from './products';
+import { exactLaterProduct, nameAvailableAt, scoreCatalogMatch, stripItemPrices, type Product, type ProductPart } from './products';
 
 export const SHIPPING_NAME = '우체국 택배';
 
@@ -96,7 +96,7 @@ export function parseOrderProducts(
     const sp = splitQty(part);
     let { text, qty } = sp;
     if (!text) continue;
-    let name = matchProduct(text, names);
+    let name = matchProduct(text, names) ?? exactLaterProduct(text, allNames, at) ?? (qty > 1 ? exactLaterProduct(part, allNames, at) : null);
     // 제품명 자체에 들어 있는 개수(예: '안전벨트 클립 (풀셋 5개)', '(뒷자석 3개)')는 수량이 아님
     // 단, 'x3'처럼 명시적인 수량 표기는 이름 속 숫자와 같아도 수량으로 인정
     if (qty > 1 && !sp.explicit) {
