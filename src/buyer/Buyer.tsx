@@ -224,9 +224,11 @@ function OrderPage() {
                                 </button>
                               ) : null}
                               <button type="button" className="b-chip-main" aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
-                                <span className="b-chip-check">{n ? <Check size={13} strokeWidth={3} /> : null}</span>
-                                <span className="b-chip-label">{o.label}</span>
-                                <span className="b-chip-price">{won(o.price)}</span>
+                                <span className="b-chip-check" aria-hidden="true">{n ? <Check size={13} strokeWidth={3} /> : null}</span>
+                                <span className="b-chip-text">
+                                  <span className="b-chip-label">{o.label}</span>
+                                  <span className="b-chip-price">{won(o.price)}</span>
+                                </span>
                               </button>
                             </div>
                           ) : (
