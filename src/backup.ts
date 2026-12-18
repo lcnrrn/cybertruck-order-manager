@@ -4,6 +4,7 @@ import type { Order } from './types';
 import type { Product } from './products';
 import { orderAmount } from './production';
 import { refundTotal } from './refunds';
+import { isAsOrder, orderNoOf } from './asOrder';
 import { SETTING_LS_KEYS, SETTINGS_APPLIED_EVENT, markSettingChanged, type SettingKey } from './settingsMeta';
 
 function fmtDate(ms?: number): string {
@@ -101,7 +102,10 @@ export function ledgerMonths(orders: Order[]): string[] {
 export async function exportLedgerXlsx(orders: Order[], products: Product[], month: string): Promise<{ orders: number; expenses: number }> {
   const XLSX = await import('xlsx');
   const inMonth = (ms: number) => month === 'all' || monthKeyOf(ms) === month;
-  const list = orders.filter((o) => inMonth(o.createdAt || o.updatedAt)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const inRange = orders.filter((o) => inMonth(o.createdAt || o.updatedAt)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  // AS 무상 재제작·재발송(0원)은 매출이 아니라서 매출장부·주문 수에서 빼고, 따로 「AS 무상」 시트에 기록
+  const list = inRange.filter((o) => !isAsOrder(o));
+  const asList = inRange.filter((o) => isAsOrder(o));
   const lines = expenseLines(loadExpenses(), loadFilament()).filter((l) => inMonth(l.at)).sort((x, y) => x.at - y.at);
   const supply = (n: number) => Math.round(n / 1.1);
   // 환불: 환불한 날이 그 달에 속하면 장부에 음수 매출로 기록
@@ -151,7 +155,7 @@ export async function exportLedgerXlsx(orders: Order[], products: Product[], mon
   const summary = [
     ['항목', '값', '설명'],
     ['기간', month === 'all' ? '전체' : month, ''],
-    ['주문 수', list.length, ''],
+    ['주문 수', list.length, asList.length ? `AS 무상 재제작·재발송 ${asList.length}건은 제외 (「AS 무상」 시트)` : ''],
     ['매출 합계(환불 전)', grossSum, '주문 금액 합계'],
     ['환불 합계', -refundSum, '환불한 날 기준 · 지출이 아니라 매출에서 빼는 값(음수)'],
     ['순매출', sum('합계금액'), '매출 − 환불'],
@@ -191,6 +195,21 @@ export async function exportLedgerXlsx(orders: Order[], products: Product[], mon
   wsE['!cols'] = [11, 12, 44, 12].map((wch) => ({ wch }));
   XLSX.utils.sheet_add_aoa(wsE, [['합계', '', '', expSum]], { origin: -1 });
   XLSX.utils.book_append_sheet(wb, wsE, '지출장부');
+
+  if (asList.length) {
+    const wsA = XLSX.utils.json_to_sheet(asList.map((o) => ({
+      접수일: ymdOf(o.createdAt || o.updatedAt),
+      이름: o.name,
+      연락처: o.phone,
+      주문내용: o.items,
+      원주문: o.parentId ? orderNoOf(o.parentId) : '',
+      사유: o.asReason || '',
+      상태: o.status,
+      송장번호: o.trackingNumber || (o.shipments || []).map((x) => x.trackingNumber).filter(Boolean).join(', '),
+    })));
+    wsA['!cols'] = [11, 12, 14, 50, 9, 20, 7, 18].map((wch) => ({ wch }));
+    XLSX.utils.book_append_sheet(wb, wsA, 'AS 무상');
+  }
 
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
   download(

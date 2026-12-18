@@ -252,6 +252,8 @@ function doGet(e) {
       status: String(r[6] || '대기'),
       paid: String(r[12]) === 'true',
       amount: isNaN(amount) ? null : amount,
+      // AS 무상 재제작·재발송 (R 열 ot) — 조회 페이지가 'AS 무상' 표시·입금 안내 숨김에 씀
+      orderType: x.ot === 'as' ? 'as' : null,
       trackingNumber: String(r[10] || '') || null,
       shipments: (x.sh || []).filter(function (s) { return s && s.postStatus !== 'cancelled'; }).map(function (s) {
         return { no: s.no, items: s.items || {}, at: s.registeredAt || s.requestedAt || null, trackingNumber: s.trackingNumber || null, registered: s.postStatus === 'registered', delivered: s.delivered === true, deliveredAt: s.deliveredAt || null, carrier: s.carrier === 'kyungdong' ? 'kyungdong' : null };

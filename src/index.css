@@ -1491,3 +1491,16 @@ html, body { overflow-x: clip; }
 
 .btn-danger { background: #dc2626; color: #fff; border: none; }
 .btn-danger:hover { background: #b91c1c; }
+
+/* AS 무상 재제작·재발송 */
+.pill.as-pill { background: rgba(244, 114, 182, 0.16); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.45); }
+.order-card.is-as { border-color: rgba(244, 114, 182, 0.45); }
+.as-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.as-pick-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.as-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; }
+.as-pick.on { border-color: rgba(244, 114, 182, 0.6); }
+.as-pick label, .as-check { display: flex; align-items: center; gap: 8px; }
+.as-pick small { opacity: .7; }
+.as-check { margin: 6px 0; }
+.as-reason { display: grid; gap: 4px; margin: 8px 0; }
+.as-preview { word-break: break-all; }

@@ -127,6 +127,10 @@ export function orderToRow(o: Order): string[] {
       g: o.filamentGrams,
       sh: o.shipments?.length ? o.shipments : undefined,
       rf: o.refunds?.length ? o.refunds : undefined,
+      // AS 무상 재제작·재발송 표시 (일반 주문에는 없음)
+      ot: o.orderType === 'as' ? 'as' : undefined,
+      pid: o.orderType === 'as' ? o.parentId : undefined,
+      ar: o.orderType === 'as' ? o.asReason : undefined,
       x: { a: o.amount, pd: o.paid ? 1 : undefined, pa: o.paidAt, fg: o.filamentG, fa: o.filamentAt, fu: o.filamentUse, fp: o.filamentPick, fb: o.filamentBase },
     }),
   ];
@@ -234,13 +238,18 @@ function parseFilamentCol(raw: string | undefined): Pick<Order, 'filamentUse' | 
   }
 }
 
-function parseProgressCol(raw: string | undefined, id: string): Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds'> {
+function parseProgressCol(raw: string | undefined, id: string): Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason'> {
   const t = String(raw ?? '').trim();
   if (!t) return {};
   try {
-    const j = JSON.parse(t) as { i?: unknown; s?: unknown; d?: unknown; p?: unknown; g?: unknown; sh?: unknown; rf?: unknown };
+    const j = JSON.parse(t) as { i?: unknown; s?: unknown; d?: unknown; p?: unknown; g?: unknown; sh?: unknown; rf?: unknown; ot?: unknown; pid?: unknown; ar?: unknown };
     if (j.i !== id) return {};
-    const out: Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds'> = {};
+    const out: Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason'> = {};
+    if (j.ot === 'as') {
+      out.orderType = 'as';
+      if (typeof j.pid === 'string' && j.pid.trim()) out.parentId = j.pid.trim();
+      if (typeof j.ar === 'string' && j.ar.trim()) out.asReason = j.ar.trim();
+    }
     if (typeof j.s === 'number' && j.s > 0) out.seq = j.s;
     const d = numMap(j.d);
     if (d) out.doneMap = d;
@@ -415,7 +424,7 @@ export async function patchOrders(accessToken: string, orders: Order[]): Promise
 }
 
 /** 시트 L~R 열에 해당하는 주문 필드 */
-const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds'] as const;
+const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds', 'orderType', 'parentId', 'asReason'] as const;
 
 function stripPartial(o: Order): Order {
   if (!o._partial && !o._legacy) return o;

@@ -19,6 +19,7 @@ import {
 import type { Order, PeriodRange } from '../types';
 import type { Product } from '../products';
 import { orderTimestamp, resolvePeriodBounds } from '../period';
+import { isAsOrder } from '../asOrder';
 import { formatWon, isServiceItem, orderAmount, parseOrderProducts, unitPrice } from '../production';
 import { PeriodFilterBar } from './PeriodFilter';
 import { BalanceBreakdown } from './BalanceBreakdown';
@@ -65,6 +66,7 @@ export function SalesReport({ filament, orders, products, period, onPeriod, onTo
   const data = useMemo(() => {
     const bounds = resolvePeriodBounds(period);
     const list = orders.filter((o) => {
+      if (isAsOrder(o)) return false; // AS 무상 재제작·재발송은 판매가 아니라 주문 건수·판매량·서비스 증정 집계에서 뺌
       if (!bounds) return true;
       const ts = orderTimestamp(o.createdAt, o.updatedAt);
       return ts >= bounds[0] && ts <= bounds[1];

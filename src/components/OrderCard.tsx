@@ -11,6 +11,7 @@ import { PayBadge } from './PayBadge';
 import { avatarColor, statusPill } from './Dashboard';
 import { matchBlacklist, type BlacklistEntry } from '../blacklist';
 import { refundTotal } from '../refunds';
+import { isAsOrder, orderNoOf } from '../asOrder';
 import { formatWon, orderAmount, orderItemProgress, orderPartProgress, productComponents, progressTotals } from '../production';
 
 interface Props {
@@ -38,6 +39,14 @@ interface Props {
   /** 블랙리스트 등록 창 열기 (이 주문 정보로 미리 채움) */
   onBlacklist?: (order: Order) => void;
   blacklist?: BlacklistEntry[];
+  /** 완료된 원주문에서 AS 무상 재제작·재발송 주문 만들기 */
+  onAs?: (order: Order) => void;
+  /** 이 원주문에서 나온 AS 주문 수 */
+  asCount?: number;
+  /** AS 주문의 원주문 (있으면) */
+  asParent?: Order | null;
+  /** 주문 카드로 이동 */
+  onJump?: (id: string) => void;
 }
 
 export function OrderCard({
@@ -59,6 +68,10 @@ export function OrderCard({
   onRefund,
   onBlacklist,
   blacklist,
+  onAs,
+  asCount = 0,
+  asParent,
+  onJump,
 }: Props) {
   const blHit = blacklist?.length ? matchBlacklist(order.phone, order.address, blacklist) : null;
   const refunded = refundTotal(order);
@@ -84,7 +97,7 @@ export function OrderCard({
 
 
   return (
-    <article id={`order-${order.id}`} className={`order-card ${order.priority ? 'priority' : ''}`}>
+    <article id={`order-${order.id}`} className={`order-card ${order.priority ? 'priority' : ''}${isAsOrder(order) ? ' is-as' : ''}`}>
       <header className="order-card-header">
         <div className="order-title-row">
           <span className="avatar order-avatar" style={{ background: avatarColor(order.name || '?') }} aria-hidden>{(order.name || '?').slice(0, 1)}</span>
@@ -111,6 +124,12 @@ export function OrderCard({
             </span>
           ) : null}
           {order.priority ? <span className="pill make">우선</span> : null}
+          {isAsOrder(order) ? (
+            <button type="button" className="pill as-pill as-link" data-allow-locked title={order.asReason || 'AS 무상 재제작·재발송'} onClick={() => order.parentId && onJump?.(order.parentId)}>
+              AS · 무상{order.parentId ? ` · 원주문 ${orderNoOf(order.parentId)}` : ''}{asParent ? '' : order.parentId ? ' (원주문 없음)' : ''}
+            </button>
+          ) : null}
+          {!isAsOrder(order) && asCount > 0 ? <span className="pill as-pill">AS {asCount}건</span> : null}
         </div>
       </header>
 
@@ -361,12 +380,14 @@ export function OrderCard({
             <a className="btn btn-secondary" href={buildSmsLink(order.phone)}>
               문자
             </a>
-            <a
-              className={`btn ${order.status === '대기' ? 'btn-receipt' : 'btn-ghost'}`}
-              href={buildSmsLink(order.phone, buildReceiptSmsBody(order, formatWon(orderAmount(order, products))))}
-            >
-              접수문자
-            </a>
+            {!isAsOrder(order) ? (
+              <a
+                className={`btn ${order.status === '대기' ? 'btn-receipt' : 'btn-ghost'}`}
+                href={buildSmsLink(order.phone, buildReceiptSmsBody(order, formatWon(orderAmount(order, products))))}
+              >
+                접수문자
+              </a>
+            ) : null}
             <a
               className="btn btn-ghost"
               href={buildSmsLink(order.phone, buildCompleteSmsBody())}
@@ -401,6 +422,11 @@ export function OrderCard({
         <button type="button" className="btn btn-ghost" onClick={() => onEdit(order)}>
           수정
         </button>
+        {onAs && order.status === '완료' && !isAsOrder(order) ? (
+          <button type="button" className="btn btn-ghost" onClick={() => onAs(order)}>
+            🔧 AS 재제작/재발송
+          </button>
+        ) : null}
         {onRefund ? (
           <button type="button" className="btn btn-ghost" onClick={() => onRefund(order)}>
             환불

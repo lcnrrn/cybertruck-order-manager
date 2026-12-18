@@ -330,6 +330,8 @@ function OrderPage() {
 }
 
 function stepOf(o: LookupOrder): number {
+  // AS 무상 주문은 입금이 없으니 입금 단계를 지난 것으로 봄 (ot 로만 판단 — 0원 무료 증정 주문과 구분)
+  if (o.orderType === 'as' && o.status !== '완료' && o.status !== '제작중') return 1;
   const sent = Boolean(o.trackingNumber || o.shipments.some((s) => s.trackingNumber));
   if (o.status === '완료') return sent ? 4 : 3;
   if (o.status === '제작중') return 2;
@@ -421,7 +423,7 @@ function LookupPage() {
               <span className="b-muted b-small">{o.createdAt ? new Date(o.createdAt).toLocaleDateString('ko-KR') : ''}</span>
             </div>
             <div className="b-badges">
-              <span className={o.paid ? 'b-badge ok' : 'b-badge warn'}>{o.paid ? '입금 확인' : '입금 전'}</span>
+              {o.orderType === 'as' ? <span className="b-badge ok">AS 무상</span> : <span className={o.paid ? 'b-badge ok' : 'b-badge warn'}>{o.paid ? '입금 확인' : '입금 전'}</span>}
               <span className={`b-badge ${st >= 4 ? (delivered ? 'ok' : 'ship') : st >= 2 ? 'make' : ''}`}>
                 {st >= 4 ? (delivered ? '배달완료' : '발송') : o.status}
                 {st < 4 && o.shipments.some((sh) => sh.registered || sh.trackingNumber) ? ' · 일부 발송' : ''}
@@ -480,7 +482,7 @@ function LookupPage() {
             {extraTrack && (
               <a className="b-track" href={epostTrackUrl(extraTrack)} target="_blank" rel="noreferrer">발송 · 우체국 {extraTrack} <span>배송조회 ›</span></a>
             )}
-            {!o.paid && <BankCard bank={shop.bank} amount={o.amount || undefined} />}
+            {!o.paid && o.orderType !== 'as' && <BankCard bank={shop.bank} amount={o.amount || undefined} />}
           </section>
         );
       })}

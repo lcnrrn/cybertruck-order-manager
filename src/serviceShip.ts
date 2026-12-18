@@ -12,8 +12,10 @@ export function svcShipFeeOf(shop: Pick<ShopSettings, 'svcShipFee'>): number {
 }
 
 /** 주문 수정에서 「우체국 택배」 줄의 [서비스] 버튼을 켠 주문 (택배비 0원 = 무료배송) */
-export function isServiceShipping(o: Pick<Order, 'items' | 'prices'> | null | undefined): boolean {
+export function isServiceShipping(o: Pick<Order, 'items' | 'prices' | 'orderType'> | null | undefined): boolean {
   if (!o) return false;
+  // AS 무상 재제작·재발송은 택배 단가가 0이라 서비스 택배와 같이 내가 내는 택배비 지출로 잡음
+  if (o.orderType === 'as') return /택배/.test(o.items || '') && (o.prices?.[SHIPPING_NAME] ?? 0) === 0;
   return o.prices?.[SHIPPING_NAME] === 0 && /택배/.test(o.items || '');
 }
 
@@ -28,7 +30,8 @@ export function svcFeeExpenseId(orderId: string): string {
 
 /** 지금 이 주문에 서비스 택배비 지출이 있어야 하는가 (경동화물은 자기 택배비를 따로 기록하니 제외) */
 export function wantsSvcFee(o: Order | null | undefined): boolean {
-  return !!o && isServiceShipping(o) && !hasKyungdong(o);
+  // 환불(취소)된 주문은 택배비 지출을 뺌 — AS 취소 시 4,500원 자동 롤백
+  return !!o && isServiceShipping(o) && !hasKyungdong(o) && o.status !== '환불';
 }
 
 /**
@@ -46,9 +49,10 @@ export function reconcileSvcFee(prev: Order | null, next: Order | null, st: Expe
   const want = wantsSvcFee(next);
   if (want && !live) {
     const turnedOn = !isServiceShipping(prev);
-    if (!turnedOn && !ex) return null; // 이미 서비스였던 예전 주문 — 건드리지 않음
+    const unrefunded = !!prev && prev.status === '환불' && !!next && next.status !== '환불';
+    if (!turnedOn && !unrefunded && !ex) return null; // 이미 서비스였던 예전 주문 — 건드리지 않음
     if (fee <= 0) return null;
-    const item: Expense = { id, at: now, category: COURIER_FEE_CATEGORY, note: `우체국 서비스 택배비 ${next!.name}`, amount: fee, updatedAt: now };
+    const item: Expense = { id, at: now, category: COURIER_FEE_CATEGORY, note: next!.orderType === 'as' ? `AS 택배비 ${next!.name}` : `우체국 서비스 택배비 ${next!.name}`, amount: fee, updatedAt: now };
     const items = ex ? st.items.map((x) => (x.id === id ? item : x)) : [...st.items, item];
     return { ...st, items, categories: st.categories.includes(COURIER_FEE_CATEGORY) ? st.categories : [...st.categories, COURIER_FEE_CATEGORY] };
   }

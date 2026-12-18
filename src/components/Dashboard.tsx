@@ -20,6 +20,7 @@ import type { FilamentState } from '../filament';
 import { stockByType, swatchOf, thresholdOf, typeLabel } from '../filament';
 import { orderTimestamp } from '../period';
 import { orderNet } from '../refunds';
+import { isAsOrder } from '../asOrder';
 import { formatDuration, formatWon, isUnpaid, orderAmount, orderItemProgress, parseOrderProducts, pendingMinutes, unitPrice } from '../production';
 import { isFullyShipped } from '../shipments';
 import { Bars, Ring, Sparkline } from '../ui/Charts';
@@ -109,14 +110,15 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
     for (const o of orders) {
       const ts = orderTimestamp(o.createdAt, o.updatedAt);
       const amt = orderNet(o, products);
+      const sale = !isAsOrder(o); // AS 무상 재제작·재발송은 오늘 주문·14일 추이·판매 랭킹에서 뺌
       const idx = Math.floor((startOfDay(ts) - days14[0]) / DAY);
-      if (idx >= 0 && idx < 14) perDay[idx] += 1;
-      if (ts >= today) todayCount += 1;
+      if (sale && idx >= 0 && idx < 14) perDay[idx] += 1;
+      if (sale && ts >= today) todayCount += 1;
       if (ts >= mStart) {
         monthRev += amt;
         const di = new Date(ts).getDate() - 1;
         if (di >= 0 && di < monthDays.length) monthDays[di] += amt;
-        for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
+        for (const p of sale ? parseOrderProducts(o.items, names, o.createdAt).products : []) {
           const r = rank.get(p.name) ?? { qty: 0, amount: 0 };
           r.qty += p.qty;
           r.amount += unitPrice(o, p.name, products) * p.qty;

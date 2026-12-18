@@ -85,6 +85,12 @@ export interface Order {
   shipments?: Shipment[];
   /** 환불 내역 (부분/전액) */
   refunds?: Refund[];
+  /** 'as' = AS 무상 재제작·재발송 주문 (R 열 ot) */
+  orderType?: 'as';
+  /** AS 주문의 원주문 id (R 열 pid) */
+  parentId?: string;
+  /** AS 사유 (R 열 ar) */
+  asReason?: string;
   createdAt: number;
   updatedAt: number;
   /** (동기화 중에만) 시트 행의 L~R 열이 다른 주문 것으로 밀려 있어 믿을 수 없음 — 저장 안 됨 */

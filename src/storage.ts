@@ -57,6 +57,9 @@ export function normalizeOrder(raw: unknown): Order | null {
     filamentGrams: numMap(o.filamentGrams),
     shipments: parseShipments(o.shipments),
     refunds: parseRefunds(o.refunds),
+    orderType: o.orderType === 'as' ? 'as' : undefined,
+    parentId: o.orderType === 'as' && typeof o.parentId === 'string' && o.parentId.trim() ? o.parentId.trim() : undefined,
+    asReason: o.orderType === 'as' && typeof o.asReason === 'string' && o.asReason.trim() ? o.asReason.trim() : undefined,
     createdAt,
     updatedAt,
   };

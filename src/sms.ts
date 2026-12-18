@@ -157,8 +157,14 @@ export function buildCompleteSmsBody(): string {
 export function buildShippingSmsBody(
   trackingNumber?: string,
   carrier: Carrier = 'epost',
-  buyer?: { name?: string; phone?: string },
+  buyer?: { name?: string; phone?: string; orderType?: 'as' },
 ): string {
+  // AS 무상 재제작·재발송: 일반 발송 문구 앞에 AS 안내를 붙임 (입금 얘기 없음)
+  if (buyer?.orderType === 'as') {
+    const out = buildShippingCore(trackingNumber, carrier);
+    const head = '[AS 무상 재발송] 안녕하세요, 요청하신 AS 제품을 무상으로 보내드립니다.';
+    return `${head}\n${buyer ? withLookupLink(out, buildLookupLink(buyer), '주문 조회') : out.replaceAll('{{조회링크}}', LOOKUP_PAGE_URL)}`;
+  }
   const out = buildShippingCore(trackingNumber, carrier);
   return buyer ? withLookupLink(out, buildLookupLink(buyer), '주문 조회') : out.replaceAll('{{조회링크}}', LOOKUP_PAGE_URL);
 }

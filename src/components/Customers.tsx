@@ -4,6 +4,7 @@ import type { Order } from '../types';
 import type { Product } from '../products';
 import { formatWon, isUnpaid } from '../production';
 import { orderNet } from '../refunds';
+import { isAsOrder } from '../asOrder';
 import { avatarColor } from './Dashboard';
 import { EmptyArt } from '../ui/Art';
 
@@ -23,6 +24,8 @@ export interface Customer {
   unpaid: number;
   last: number;
   first: number;
+  /** AS 무상 재제작·재발송 건수 */
+  asCount: number;
 }
 
 function digits(p: string): string {
@@ -49,7 +52,13 @@ export function groupCustomers(orders: Order[], catalog: Product[]): Customer[] 
     const ph = digits(o.phone);
     const key = ph.length >= 9 ? `p:${ph}` : `n:${baseName(o.name)}`;
     const at = o.createdAt || o.updatedAt;
-    const c = m.get(key) || { key, name: baseName(o.name), phone: ph ? fmtPhone(o.phone) : '', orders: [], total: 0, unpaid: 0, last: 0, first: at };
+    const c = m.get(key) || { key, name: baseName(o.name), phone: ph ? fmtPhone(o.phone) : '', orders: [], total: 0, unpaid: 0, last: 0, first: at, asCount: 0 };
+    if (isAsOrder(o)) {
+      // AS 무상 재제작·재발송: 구매액·구매 횟수에는 안 넣고 AS 이력으로만 셈
+      c.asCount += 1;
+      m.set(key, c);
+      continue;
+    }
     c.orders.push(o);
     const amt = orderNet(o, catalog);
     c.total += amt;
@@ -61,7 +70,8 @@ export function groupCustomers(orders: Order[], catalog: Product[]): Customer[] 
     c.first = Math.min(c.first, at);
     m.set(key, c);
   }
-  return [...m.values()];
+  // AS 만 있고 일반 주문이 없는 묶음은 고객 목록에서 뺌
+  return [...m.values()].filter((c) => c.orders.length > 0);
 }
 
 type SortKey = 'total' | 'count' | 'last';
@@ -126,6 +136,7 @@ export function Customers({ orders, products, copyText, onSearch }: Props) {
                 {sort === 'total' && i < 3 && !q ? <span className="pill make"><Crown size={11} />TOP {i + 1}</span> : null}
                 {c.orders.length > 1 ? <span className="pill paid">{c.orders.length}회 주문</span> : null}
                 {c.unpaid > 0 ? <span className="pill unpaid">미입금 {formatWon(c.unpaid)}</span> : null}
+                {c.asCount > 0 ? <span className="pill as-pill">AS {c.asCount}건</span> : null}
               </div>
               <div className="cust-meta">
                 {c.phone ? (

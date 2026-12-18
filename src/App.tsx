@@ -10,6 +10,8 @@ import { getProducts, setProducts, type Product } from './products';
 import { useFilteredOrders, useOrders } from './hooks/useOrders';
 import { useGoogleSync } from './hooks/useGoogleSync';
 import { OrderCard } from './components/OrderCard';
+import { AsOrderPanel } from './components/AsOrderPanel';
+import { asCountByParent, buildAsOrder, isAsOrder, type AsDraftInput } from './asOrder';
 import { addCourierShipment, addShipment, attachTracking, cancelCourierShipment, cancelShipment, isFullyDelivered, isFullyShipped, pendingShipmentCount, setShipmentSms, shippedQty, smsPendingShipments } from './shipments';
 import { ShipSmsPanel } from './components/ShipSmsPanel';
 import { OrderForm, type OrderFormValues } from './components/OrderForm';
@@ -80,7 +82,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-type Sheet = 'none' | 'deposit' | 'shop' | 'form' | 'import' | 'google' | 'products' | 'tracking' | 'sms' | 'filament' | 'backup' | 'epost' | 'shipsms' | 'refund' | 'exp2refund' | 'blacklist';
+type Sheet = 'as' | 'none' | 'deposit' | 'shop' | 'form' | 'import' | 'google' | 'products' | 'tracking' | 'sms' | 'filament' | 'backup' | 'epost' | 'shipsms' | 'refund' | 'exp2refund' | 'blacklist';
 
 type Tab = 'home' | 'orders' | 'make' | 'sales' | 'customers' | 'more';
 const TAB_KEY = 'cybertruck-last-tab-v2';
@@ -196,7 +198,8 @@ export default function App() {
     saveExpenses(upd);
     try { window.dispatchEvent(new CustomEvent(SETTINGS_APPLIED_EVENT)); } catch { /* ignore */ }
     const on = !!next && upd.items.some((x) => x.id === `svc-${next.id}` && !x.deleted);
-    const msg = on ? `🎁 서비스 택배비 ${svcShipFeeOf(loadShop()).toLocaleString('ko-KR')}원을 지출로 잡았어요` : '서비스 택배비 지출을 뺐어요';
+    const label = (next || prev)?.orderType === 'as' ? 'AS 택배비' : '서비스 택배비';
+    const msg = on ? `🎁 ${label} ${svcShipFeeOf(loadShop()).toLocaleString('ko-KR')}원을 지출로 잡았어요` : `${label} 지출을 뺐어요`;
     setTimeout(() => lockToastRef.current(msg), 0); // 「저장됨」 토스트 뒤에 덮어 보이게
   };
   const addOrder: typeof rawAddOrder = (d) => {
@@ -218,7 +221,11 @@ export default function App() {
     if (prev) syncSvcFee(prev, null);
   };
   const setStatus: typeof rawSetStatus = (id, st) => {
-    if (!blocked()) rawSetStatus(id, st);
+    if (blocked()) return;
+    const prev = orders.find((x) => x.id === id) || null;
+    rawSetStatus(id, st);
+    // 상태 → 환불(취소)이면 서비스·AS 택배비 지출을 빼고, 환불에서 되돌리면 다시 잡음
+    if (prev && prev.status !== st) syncSvcFee(prev, { ...prev, status: st });
   };
   const importOrders: typeof rawImportOrders = (list) => (blocked() ? 0 : rawImportOrders(list));
   /** 세트 제품 구성품 개수 (part=null 이면 세트 수로 전체 맞춤) — R 열 d 에 「제품::구성품」 키로 저장 */
@@ -263,6 +270,7 @@ export default function App() {
     }
   }, [sheet]);
   const [refundId, setRefundId] = useState<string | null>(null);
+  const [asParentId, setAsParentId] = useState<string | null>(null);
   const [moveExpense, setMoveExpense] = useState<{ id: string; at: number; amount: number; note: string } | null>(null);
   const [blDraft, setBlDraft] = useState<{ name?: string; phone?: string; address?: string } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -497,8 +505,44 @@ export default function App() {
     setSheet('form');
   }
 
+  /** AS 주문을 수정해도 무상(금액 0 · 품목/택배 단가 0)은 유지 */
+  const keepAsFree = (editingOrder: Order, prices: Record<string, number> | undefined) => {
+    if (!isAsOrder(editingOrder)) return { prices, amount: undefined as number | undefined, as: false };
+    const zero: Record<string, number> = {};
+    for (const k of Object.keys({ ...(editingOrder.prices || {}), ...(prices || {}) })) zero[k] = 0;
+    return { prices: zero, amount: 0, as: true };
+  };
+
+  const createAsOrder = (parent: Order, input: AsDraftInput) => {
+    const o = addOrder(buildAsOrder(parent, input));
+    setSheet('none');
+    setAsParentId(null);
+    if (o) showToast(`🔧 AS 무상 주문 추가됨 · ${parent.name}`);
+  };
+
+  const asCounts = useMemo(() => asCountByParent(orders), [orders]);
+
+  const jumpToOrder = (id: string) => {
+    const target = orders.find((o) => o.id === id);
+    if (!target) {
+      showToast('원주문을 찾을 수 없어요');
+      return;
+    }
+    switchTab('orders');
+    if (!document.getElementById(`order-${id}`)) {
+      setFilter('전체');
+      setPeriod({ preset: 'all' });
+      setQuery('');
+    }
+    window.setTimeout(() => document.getElementById(`order-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+  };
+
   function handleFormSubmit(values: OrderFormValues) {
     if (editing) {
+      const free = keepAsFree(editing, values.prices);
+      if (free.as) {
+        values = { ...values, prices: free.prices, amount: 0, paid: false };
+      }
       updateOrder(editing.id, {
         name: values.name,
         items: values.items,
@@ -751,7 +795,21 @@ export default function App() {
           : [];
 
   const renderCards = (list: Order[]) =>
-    list.map((o) => <OrderCard key={o.id} order={o} products={products} {...sharedCardProps} />);
+    list.map((o) => (
+      <OrderCard
+        key={o.id}
+        order={o}
+        products={products}
+        {...sharedCardProps}
+        asCount={asCounts.get(o.id) || 0}
+        asParent={isAsOrder(o) && o.parentId ? orders.find((x) => x.id === o.parentId) || null : null}
+        onAs={(orig) => {
+          setAsParentId(orig.id);
+          setSheet('as');
+        }}
+        onJump={jumpToOrder}
+      />
+    ));
 
   return (
     <div className={`app view-card tabbed tab-${tab}${google.locked ? ' is-locked' : ''}`} onClickCapture={onLockCapture} onChangeCapture={onLockCapture}>
@@ -1073,6 +1131,17 @@ export default function App() {
                 onCancelShip={(id, shipId) => sharedCardProps.onCancelShip(id, shipId)}
                 onOpenSms={() => setSheet('shipsms')}
                 onClose={() => setSheet('none')}
+              />
+            )}
+            {sheet === 'as' && asParentId && orders.some((o) => o.id === asParentId) && (
+              <AsOrderPanel
+                parent={orders.find((o) => o.id === asParentId)!}
+                products={products}
+                onCreate={createAsOrder}
+                onClose={() => {
+                  setSheet('none');
+                  setAsParentId(null);
+                }}
               />
             )}
             {sheet === 'refund' && refundOrder && (

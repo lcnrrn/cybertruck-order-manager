@@ -4,6 +4,7 @@ import type { FilamentState } from './filament';
 import { liveEntries } from './filament';
 import type { ShopSettings } from './shop';
 import { orderNet } from './refunds';
+import { isAsOrder } from './asOrder';
 import { orderGrams, parseOrderProducts, unitPrice } from './production';
 
 export const DEFAULT_COST_PER_GRAM = 20; // PLA 1kg ≈ 2만 원
@@ -68,7 +69,7 @@ export function monthlyProfit(orders: Order[], catalog: Product[], cpg: number, 
     if (i === undefined) continue;
     const p = orderProfit(o, catalog, cpg, shipFee);
     const m = out[i];
-    m.count += 1;
+    if (!isAsOrder(o)) m.count += 1; // AS 는 주문 수에서만 빼고, 재료·택배 원가는 그대로 뺌
     m.revenue += p.revenue;
     m.grams += p.grams;
     m.material += p.material;
@@ -94,6 +95,7 @@ export function productMargins(orders: Order[], catalog: Product[], cpg: number,
   const names = catalog.map((c) => c.name);
   const m = new Map<string, ProductMargin>();
   for (const o of orders) {
+    if (isAsOrder(o)) continue; // AS 무상 재제작은 제품별 판매 마진에서 뺌
     const at = o.createdAt || o.updatedAt;
     if (bounds && (at < bounds[0] || at > bounds[1])) continue;
     for (const p of parseOrderProducts(o.items, names, o.createdAt).products) {
