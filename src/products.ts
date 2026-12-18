@@ -151,7 +151,7 @@ export const HANDLE_COVER_SET = '손잡이 커버 Set (4EA)';
 export const HANDLE_COVER_FRONT = '손잡이커버(앞자리)';
 export const HANDLE_COVER_REAR = '손잡이커버(뒷자리)';
 /** 뒷자리 기본 호환 안내 — 제품 관리의 note 로 수정 가능 */
-export const HANDLE_COVER_REAR_NOTE = '⚠️ 2026년 7월 이후 생산 차량은 호환되지 않아요';
+export const HANDLE_COVER_REAR_NOTE = '⚠️ 2026년 9월 이후 생산 차량은 호환되지 않아요';
 const HANDLE_COVER_REAR_COLOR: ProductColor = { bg: '#5c3d0e', border: '#ca8a04', text: '#fde68a' };
 
 /** 전면 번호판 로고 바로 뒤에 넣는 새 제품 — 가격·중량·시간은 전면 값을 복사(나중에 수정) */
