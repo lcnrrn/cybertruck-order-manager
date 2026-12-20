@@ -18,7 +18,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct, guideForProduct } from './config';
-import { PhotoLightbox, photosOf, useLightbox } from './Lightbox';
+import { PhotoLightbox, photosOf, useLightbox, useSpinManifest, type LightboxPhoto } from './Lightbox';
+import type { SpinManifest } from './spinManifest';
 import { productImgProps, withRepoPhotos } from '../productPhotos';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
@@ -93,7 +94,29 @@ function BankCard({ bank, amount }: { bank: { bank: string; number: string; hold
   );
 }
 
+/** 사진 목록: 기존 사진 + 사진이 없고 360° 스핀만 있는 품목은 poster 로 채움 (순서는 names 순) */
+function photosWithSpin(names: string[], images: Record<string, string>, alts: Record<string, string>, spin: SpinManifest): LightboxPhoto[] {
+  const seen = new Set<string>();
+  const out: LightboxPhoto[] = [];
+  for (const n of names) {
+    const base = photosOf([n], images, alts)[0];
+    const src = base?.src || spin[n]?.poster || '';
+    if (seen.has(n)) continue;
+    seen.add(n);
+    if (!src && !spin[n]) continue;
+    out.push({ src, alt: alts[n] || n, name: n });
+  }
+  return out;
+}
+
+function guidesOf(options: { name: string; guideUrl?: string }[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const o of options) if (o.guideUrl?.trim()) out[o.name] = o.guideUrl.trim();
+  return out;
+}
+
 function OrderPage() {
+  const spin = useSpinManifest();
   const shop = useShop();
   const lb = useLightbox();
   const [live, setLive] = useState<{ name: string; price: number }[] | null>(null);
@@ -192,9 +215,12 @@ function OrderPage() {
           <h2 className="b-h">① 제품 선택</h2>
           <div className="b-grid">
             {CATALOG.map((g, gi) => {
-              const groupPhotos = photosOf(g.options.map((o) => o.name), shop.images, Object.fromEntries(g.options.map((o) => [o.name, o.label])));
+              const alts = Object.fromEntries(g.options.map((o) => [o.name, o.label]));
+              const groupPhotos = photosWithSpin(g.options.map((o) => o.name), shop.images, alts, spin);
               const headName = g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
-              const headProps = headName ? productImgProps(headName, shop.images[headName]) : undefined;
+              const headSpin = headName ? undefined : g.options.find((o) => spin[o.name]);
+              const headProps = headName ? productImgProps(headName, shop.images[headName]) : headSpin ? { src: spin[headSpin.name].poster } : undefined;
+              const groupHasSpin = g.options.some((o) => spin[o.name] && spin[o.name].midCount > 0);
               const multi = g.options.length > 1;
               const picked = g.options.some((o) => (qty[o.name] || 0) > 0);
               return (
@@ -202,6 +228,7 @@ function OrderPage() {
                   {headProps ? (
                     <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
                       <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
+                      {groupHasSpin ? <span className="b-360" aria-label="360도 보기 가능">360°</span> : null}
                     </button>
                   ) : (
                     <span className="b-prod-img b-prod-ph">{gi + 1}</span>
@@ -213,14 +240,18 @@ function OrderPage() {
                     {g.options.map((o) => {
                       const n = qty[o.name] || 0;
                       const optProps = productImgProps(o.name, shop.images[o.name]);
-                      const optPhotos = optProps ? photosOf([o.name, ...g.options.map((x) => x.name)], shop.images, Object.fromEntries(g.options.map((x) => [x.name, x.label]))) : [];
+                      const optSpin = !!(spin[o.name] && spin[o.name].midCount > 0);
+                      const optThumb = optProps || (spin[o.name] ? { src: spin[o.name].poster } : undefined);
+                      const order = [o.name, ...g.options.map((x) => x.name)];
+                      const optPhotos = optThumb ? photosWithSpin(order, shop.images, alts, spin) : [];
                       return (
                         <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
                           {multi ? (
                             <div className={`cardOptionChip${n ? ' selected' : ''}`}>
-                              {optProps ? (
+                              {optThumb ? (
                                 <button type="button" className="b-chip-thumb" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
-                                  <img alt="" loading="lazy" decoding="async" {...optProps} />
+                                  <img alt="" loading="lazy" decoding="async" {...optThumb} />
+                                  {optSpin ? <span className="b-360 sm" aria-hidden>360°</span> : null}
                                 </button>
                               ) : null}
                               <button type="button" className="b-chip-main" aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
@@ -324,7 +355,7 @@ function OrderPage() {
           <button type="button" className="b-bar-btn" onClick={toCart}>주문내용 보기</button>
         </div>
       </div>
-      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
+      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} guides={guidesOf(all)} /> : null}
     </>
   );
 }
@@ -487,7 +518,7 @@ function LookupPage() {
         );
       })}
       </main>
-      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} /> : null}
+      {lb.lb ? <PhotoLightbox state={lb.lb} onClose={lb.close} onIndex={lb.setIndex} guides={guidesOf(live || [])} /> : null}
     </>
   );
 }
