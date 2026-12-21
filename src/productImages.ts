@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SETTING_LS_KEYS, SETTINGS_APPLIED_EVENT, markSettingChanged } from './settingsMeta';
 import { withRepoPhotos } from './productPhotos';
+import { loadMediaManifest } from './buyer/mediaManifest';
 
 /**
  * 제품 사진 — 작은 썸네일(dataURL)을 설정 탭 'productImages' 행 하나에 {제품명: dataURL} 로 저장.
@@ -121,8 +122,32 @@ export function onImagesChanged(cb: () => void): () => void {
   };
 }
 
+/**
+ * 사진이 아예 없는 제품만 실차 사진 번들(product-media)의 첫 카드 사진으로 채움 — 화면 표시용.
+ * 시트·localStorage 에는 저장하지 않음.
+ */
+let mediaCards: Record<string, string> | null = null;
+function withMediaFallback(images: ProductImages): ProductImages {
+  if (!mediaCards) return images;
+  const out = { ...images };
+  for (const [name, card] of Object.entries(mediaCards)) if (!out[name]) out[name] = card;
+  return out;
+}
+
 export function useProductImages(): ProductImages {
-  const [imgs, setImgs] = useState<ProductImages>(() => withRepoPhotos(loadProductImages()));
-  useEffect(() => onImagesChanged(() => setImgs(withRepoPhotos(loadProductImages()))), []);
+  const [imgs, setImgs] = useState<ProductImages>(() => withMediaFallback(withRepoPhotos(loadProductImages())));
+  useEffect(() => onImagesChanged(() => setImgs(withMediaFallback(withRepoPhotos(loadProductImages())))), []);
+  useEffect(() => {
+    let on = true;
+    void loadMediaManifest().then((m) => {
+      const cards: Record<string, string> = {};
+      for (const [name, e] of Object.entries(m)) if (e.photos[0]) cards[name] = e.photos[0].card;
+      mediaCards = cards;
+      if (on) setImgs(withMediaFallback(withRepoPhotos(loadProductImages())));
+    });
+    return () => {
+      on = false;
+    };
+  }, []);
   return imgs;
 }

@@ -10,6 +10,7 @@ import {
   House,
   Minus,
   PackageCheck,
+  Play,
   Plus,
   Search,
   ShieldCheck,
@@ -18,7 +19,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { BANK, buildCatalog, bankLabel, epostTrackUrl, kyungdongTrackUrl, noteForProduct, guideForProduct } from './config';
-import { PhotoLightbox, photosOf, useLightbox, useSpinManifest, type LightboxPhoto } from './Lightbox';
+import { PhotoLightbox, photosOf, useLightbox, useMediaManifest, useSpinManifest, type LightboxPhoto, type LightboxTab } from './Lightbox';
+import type { MediaManifest } from './mediaManifest';
 import type { SpinManifest } from './spinManifest';
 import { productImgProps, withRepoPhotos } from '../productPhotos';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
@@ -95,12 +97,12 @@ function BankCard({ bank, amount }: { bank: { bank: string; number: string; hold
 }
 
 /** 사진 목록: 기존 사진 + 사진이 없고 360° 스핀만 있는 품목은 poster 로 채움 (순서는 names 순) */
-function photosWithSpin(names: string[], images: Record<string, string>, alts: Record<string, string>, spin: SpinManifest): LightboxPhoto[] {
+function photosWithSpin(names: string[], images: Record<string, string>, alts: Record<string, string>, spin: SpinManifest, media: MediaManifest = {}): LightboxPhoto[] {
   const seen = new Set<string>();
   const out: LightboxPhoto[] = [];
   for (const n of names) {
     const base = photosOf([n], images, alts)[0];
-    const src = base?.src || spin[n]?.poster || '';
+    const src = media[n]?.photos[0]?.src || base?.src || spin[n]?.poster || '';
     if (seen.has(n)) continue;
     seen.add(n);
     if (!src && !spin[n]) continue;
@@ -117,6 +119,7 @@ function guidesOf(options: { name: string; guideUrl?: string }[]): Record<string
 
 function OrderPage() {
   const spin = useSpinManifest();
+  const media = useMediaManifest();
   const shop = useShop();
   const lb = useLightbox();
   const [live, setLive] = useState<{ name: string; price: number }[] | null>(null);
@@ -216,20 +219,40 @@ function OrderPage() {
           <div className="b-grid">
             {CATALOG.map((g, gi) => {
               const alts = Object.fromEntries(g.options.map((o) => [o.name, o.label]));
-              const groupPhotos = photosWithSpin(g.options.map((o) => o.name), shop.images, alts, spin);
-              const headName = g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
-              const headSpin = headName ? undefined : g.options.find((o) => spin[o.name]);
-              const headProps = headName ? productImgProps(headName, shop.images[headName]) : headSpin ? { src: spin[headSpin.name].poster } : undefined;
+              const groupPhotos = photosWithSpin(g.options.map((o) => o.name), shop.images, alts, spin, media);
+              const headMedia = g.options.find((o) => media[o.name]?.photos.length)?.name;
+              const headName = headMedia ? undefined : g.options.find((o) => productImgProps(o.name, shop.images[o.name]))?.name;
+              const headSpin = headName || headMedia ? undefined : g.options.find((o) => spin[o.name]);
+              const headProps = headMedia
+                ? { src: media[headMedia].photos[0].card }
+                : headName
+                  ? productImgProps(headName, shop.images[headName])
+                  : headSpin
+                    ? { src: spin[headSpin.name].poster }
+                    : undefined;
               const groupHasSpin = g.options.some((o) => spin[o.name] && spin[o.name].midCount > 0);
+              const groupHasVideo = g.options.some((o) => (media[o.name]?.videos.length ?? 0) > 0);
+              const groupVideoIdx = Math.max(0, groupPhotos.findIndex((p) => (media[p.name || '']?.videos.length ?? 0) > 0));
+              const openGroup = (tab?: LightboxTab) => {
+                const list = groupPhotos.length ? groupPhotos : headProps ? [{ src: headProps.src, alt: g.title, name: g.options[0]?.name }] : [];
+                lb.open(list, tab === 'video' ? groupVideoIdx : 0, tab);
+              };
               const multi = g.options.length > 1;
               const picked = g.options.some((o) => (qty[o.name] || 0) > 0);
               return (
                 <article className={`b-product${picked ? ' on' : ''}`} key={g.title}>
                   {headProps ? (
-                    <button type="button" className="b-prod-photo" onClick={() => lb.open(groupPhotos, 0)} aria-label={`${g.title} 사진 크게 보기`}>
-                      <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
-                      {groupHasSpin ? <span className="b-360" aria-label="360도 보기 가능">360°</span> : null}
-                    </button>
+                    <div className="b-prod-photo-wrap">
+                      <button type="button" className="b-prod-photo" onClick={() => openGroup()} aria-label={`${g.title} 사진 크게 보기`}>
+                        <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
+                        {groupHasSpin ? <span className="b-360" aria-label="360도 보기 가능">360°</span> : null}
+                      </button>
+                      {groupHasVideo ? (
+                        <button type="button" className="b-video-badge" onClick={() => openGroup('video')} aria-label={`${g.title} 설치 영상 보기`}>
+                          <Play size={11} fill="currentColor" aria-hidden /> 영상
+                        </button>
+                      ) : null}
+                    </div>
                   ) : (
                     <span className="b-prod-img b-prod-ph">{gi + 1}</span>
                   )}
@@ -239,11 +262,13 @@ function OrderPage() {
                     {g.desc && <p className="b-pdesc">{g.desc}</p>}
                     {g.options.map((o) => {
                       const n = qty[o.name] || 0;
-                      const optProps = productImgProps(o.name, shop.images[o.name]);
+                      const optMedia = media[o.name]?.photos[0]?.card;
+                      const optProps = optMedia ? { src: optMedia } : productImgProps(o.name, shop.images[o.name]);
                       const optSpin = !!(spin[o.name] && spin[o.name].midCount > 0);
+                      const optVideo = (media[o.name]?.videos.length ?? 0) > 0;
                       const optThumb = optProps || (spin[o.name] ? { src: spin[o.name].poster } : undefined);
                       const order = [o.name, ...g.options.map((x) => x.name)];
-                      const optPhotos = optThumb ? photosWithSpin(order, shop.images, alts, spin) : [];
+                      const optPhotos = optThumb ? photosWithSpin(order, shop.images, alts, spin, media) : [];
                       return (
                         <div className={`b-opt${n ? ' on' : ''}`} key={o.name}>
                           {multi ? (
@@ -252,6 +277,7 @@ function OrderPage() {
                                 <button type="button" className="b-chip-thumb" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
                                   <img alt="" loading="lazy" decoding="async" {...optThumb} />
                                   {optSpin ? <span className="b-360 sm" aria-hidden>360°</span> : null}
+                                  {optVideo ? <span className="b-video-badge sm" aria-label="설치 영상 있음"><Play size={7} fill="currentColor" aria-hidden />영상</span> : null}
                                 </button>
                               ) : null}
                               <button type="button" className="b-chip-main" aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
@@ -271,6 +297,25 @@ function OrderPage() {
                             </>
                           )}
                           {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
+                          {!multi && (media[o.name]?.videos.length ?? 0) > 0 ? (
+                            <button
+                              type="button"
+                              className="b-video-link"
+                              onClick={() => lb.open(photosWithSpin([o.name], shop.images, alts, spin, media), 0, 'video')}
+                            >
+                              <Play size={12} fill="currentColor" aria-hidden /> 설치 영상 보기
+                              {(media[o.name]?.videos.length ?? 0) > 1 ? `(${media[o.name].videos.length}개)` : ''}
+                            </button>
+                          ) : null}
+                          {multi && optVideo ? (
+                            <button
+                              type="button"
+                              className="b-video-link"
+                              onClick={() => lb.open(optPhotos.length ? optPhotos : photosWithSpin([o.name], shop.images, alts, spin, media), 0, 'video')}
+                            >
+                              <Play size={12} fill="currentColor" aria-hidden /> {o.label} 설치 영상 보기
+                            </button>
+                          ) : null}
                           {o.guideUrl ? (
                             <a className="b-guide" href={o.guideUrl} target="_blank" rel="noopener noreferrer"><span>▶ 설치 방법 보기</span><b>›</b></a>
                           ) : null}
@@ -379,6 +424,8 @@ const STEPS = [
 function LookupPage() {
   const shop = useShop();
   const lb = useLightbox();
+  const spin = useSpinManifest();
+  const media = useMediaManifest();
   const [live, setLive] = useState<{ name: string; price: number; guideUrl?: string; note?: string }[] | null>(null);
   // 문자로 받은 링크(?n=성함&k=뒷4자리)면 칸을 채우고 바로 조회
   const preset = useMemo(() => {
@@ -476,9 +523,10 @@ function LookupPage() {
                   {prog.map((p) => (
                     <li key={p.key} className={p.done >= p.qty ? 'full' : ''}>
                       <span className="b-pitem-name">
-                        {productImgProps(p.key, shop.images[p.key]) ? (
-                          <button type="button" className="b-pitem-photo" onClick={() => lb.open(photosOf([p.key], shop.images, { [p.key]: p.label }), 0)} aria-label={`${p.label} 사진 크게 보기`}>
-                            <img alt="" loading="lazy" decoding="async" {...productImgProps(p.key, shop.images[p.key])!} />
+                        {media[p.key]?.photos[0] || productImgProps(p.key, shop.images[p.key]) || spin[p.key] ? (
+                          <button type="button" className="b-pitem-photo" onClick={() => lb.open(photosWithSpin([p.key], shop.images, { [p.key]: p.label }, spin, media), 0)} aria-label={`${p.label} 사진 크게 보기`}>
+                            <img alt="" loading="lazy" decoding="async" {...(media[p.key]?.photos[0] ? { src: media[p.key].photos[0].card } : productImgProps(p.key, shop.images[p.key]) || { src: spin[p.key].poster })} />
+                            {(media[p.key]?.videos.length ?? 0) > 0 ? <span className="b-video-badge sm" aria-label="설치 영상 있음"><Play size={7} fill="currentColor" aria-hidden />영상</span> : null}
                           </button>
                         ) : <i className={p.done >= p.qty ? 'b-pi done' : p.done > 0 || partPct(p.key, p.qty, p.done) !== null ? 'b-pi make' : 'b-pi'} />}
                         <span>

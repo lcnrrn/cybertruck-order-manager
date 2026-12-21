@@ -1,0 +1,384 @@
+{
+  "version": 1,
+  "products": {
+    "휴대폰 마운트 거치대": {
+      "slug": "18_phone_mount",
+      "photos": [],
+      "videos": []
+    },
+    "태블릿 마그네틱 거치대": {
+      "slug": "13_tablet_magnetic_holder",
+      "photos": [
+        {
+          "src": "product-media/photos/13_tablet_magnetic_holder/01.webp",
+          "card": "product-media/photos/13_tablet_magnetic_holder/01_card.webp",
+          "source": "태블릿 마그네틱 거치대/IMG_4032.jpeg"
+        },
+        {
+          "src": "product-media/photos/13_tablet_magnetic_holder/02.webp",
+          "card": "product-media/photos/13_tablet_magnetic_holder/02_card.webp",
+          "source": "태블릿 마그네틱 거치대/IMG_4585.jpeg"
+        }
+      ],
+      "videos": [
+        {
+          "src": "product-media/videos/13_tablet_magnetic_holder_install.mp4",
+          "title": "설치 영상",
+          "durationSec": 18.1,
+          "sizeBytes": 6594779,
+          "source": "태블릿 마그네틱 거치대/IMG_4584.MOV"
+        }
+      ]
+    },
+    "중앙 센터 모니터 거치대": {
+      "slug": "12_center_monitor_mount",
+      "photos": [
+        {
+          "src": "product-media/photos/12_center_monitor_mount/01.webp",
+          "card": "product-media/photos/12_center_monitor_mount/01_card.webp",
+          "source": "중앙 센터 모니터 커치대/IMG_4487.jpeg"
+        },
+        {
+          "src": "product-media/photos/12_center_monitor_mount/02.webp",
+          "card": "product-media/photos/12_center_monitor_mount/02_card.webp",
+          "source": "중앙 센터 모니터 커치대/IMG_4488.jpeg"
+        }
+      ],
+      "videos": [
+        {
+          "src": "product-media/videos/12_center_monitor_mount_install.mp4",
+          "title": "설치 영상",
+          "durationSec": 22.1,
+          "sizeBytes": 9626670,
+          "source": "중앙 센터 모니터 커치대/IMG_4504.MOV"
+        }
+      ]
+    },
+    "DC콤보+J1772 거치대": {
+      "slug": "01_dc_combo_j1772_card",
+      "photos": [
+        {
+          "src": "product-media/photos/01_dc_combo_j1772_card/01.webp",
+          "card": "product-media/photos/01_dc_combo_j1772_card/01_card.webp",
+          "source": "DC콤보+J1772 거치대/IMG_4572.jpeg"
+        },
+        {
+          "src": "product-media/photos/01_dc_combo_j1772_card/02.webp",
+          "card": "product-media/photos/01_dc_combo_j1772_card/02_card.webp",
+          "source": "DC콤보+J1772 거치대/IMG_4574.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "DC콤보+J1772+아울렛": {
+      "slug": "02_dc_combo_j1772_outlet",
+      "photos": [
+        {
+          "src": "product-media/photos/02_dc_combo_j1772_outlet/01.webp",
+          "card": "product-media/photos/02_dc_combo_j1772_outlet/01_card.webp",
+          "source": "DC콤보+J1772+아울렛/KakaoTalk_Photo_2026-12-21-13-15-45.jpeg"
+        },
+        {
+          "src": "product-media/photos/02_dc_combo_j1772_outlet/02.webp",
+          "card": "product-media/photos/02_dc_combo_j1772_outlet/02_card.webp",
+          "source": "DC콤보+J1772+아울렛/KakaoTalk_Photo_2026-12-21-13-16-03.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "안전벨트 클립 (뒷자석 3개)": {
+      "slug": "10_seatbelt_clip_rear",
+      "photos": [
+        {
+          "src": "product-media/photos/10_seatbelt_clip_rear/01.webp",
+          "card": "product-media/photos/10_seatbelt_clip_rear/01_card.webp",
+          "source": "안전벨트 클립 (뒷자석 3개)/스크린샷 2026-12-21 시간: 12.57.07.png"
+        },
+        {
+          "src": "product-media/photos/10_seatbelt_clip_rear/02.webp",
+          "card": "product-media/photos/10_seatbelt_clip_rear/02_card.webp",
+          "source": "안전벨트 클립 (뒷자석 3개)/스크린샷 2026-12-21 시간: 12.59.32.png"
+        }
+      ],
+      "videos": []
+    },
+    "트럭 MAT": {
+      "slug": "14_truck_mat",
+      "photos": [
+        {
+          "src": "product-media/photos/14_truck_mat/01.webp",
+          "card": "product-media/photos/14_truck_mat/01_card.webp",
+          "source": "트럭 MAT/IMG_3281.jpeg"
+        },
+        {
+          "src": "product-media/photos/14_truck_mat/02.webp",
+          "card": "product-media/photos/14_truck_mat/02_card.webp",
+          "source": "트럭 MAT/IMG_3931.JPG"
+        },
+        {
+          "src": "product-media/photos/14_truck_mat/03.webp",
+          "card": "product-media/photos/14_truck_mat/03_card.webp",
+          "source": "트럭 MAT/IMG_3956.jpeg"
+        },
+        {
+          "src": "product-media/photos/14_truck_mat/04.webp",
+          "card": "product-media/photos/14_truck_mat/04_card.webp",
+          "source": "트럭 MAT/IMG_4152.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "TPU 연결 파츠": {
+      "slug": "03_tpu_connector",
+      "photos": [
+        {
+          "src": "product-media/photos/03_tpu_connector/01.webp",
+          "card": "product-media/photos/03_tpu_connector/01_card.webp",
+          "source": "TPU 연결 파츠/스크린샷 2026-12-21 시간: 13.18.12.png"
+        },
+        {
+          "src": "product-media/photos/03_tpu_connector/02.webp",
+          "card": "product-media/photos/03_tpu_connector/02_card.webp",
+          "source": "TPU 연결 파츠/스크린샷 2026-12-21 시간: 13.18.25.png"
+        }
+      ],
+      "videos": []
+    },
+    "손잡이커버(앞자리)": {
+      "slug": "08_handle_cover_front",
+      "photos": [
+        {
+          "src": "product-media/photos/08_handle_cover_front/01.webp",
+          "card": "product-media/photos/08_handle_cover_front/01_card.webp",
+          "source": "손잡이커버(앞자리)/IMG_4580.jpeg"
+        },
+        {
+          "src": "product-media/photos/08_handle_cover_front/02.webp",
+          "card": "product-media/photos/08_handle_cover_front/02_card.webp",
+          "source": "손잡이커버(앞자리)/IMG_4581.jpeg"
+        }
+      ],
+      "videos": [
+        {
+          "src": "product-media/videos/08_handle_cover_front_install.mp4",
+          "title": "설치 영상",
+          "durationSec": 25.1,
+          "sizeBytes": 7290065,
+          "source": "손잡이커버(앞자리)/IMG_4461.MOV"
+        }
+      ]
+    },
+    "손잡이커버(뒷자리)": {
+      "slug": "07_handle_cover_rear",
+      "photos": [
+        {
+          "src": "product-media/photos/07_handle_cover_rear/01.webp",
+          "card": "product-media/photos/07_handle_cover_rear/01_card.webp",
+          "source": "손잡이커버(뒷자리)/IMG_4582.jpeg"
+        },
+        {
+          "src": "product-media/photos/07_handle_cover_rear/02.webp",
+          "card": "product-media/photos/07_handle_cover_rear/02_card.webp",
+          "source": "손잡이커버(뒷자리)/IMG_4583.jpeg"
+        }
+      ],
+      "videos": [
+        {
+          "src": "product-media/videos/07_handle_cover_rear_install.mp4",
+          "title": "설치 영상",
+          "durationSec": 33.1,
+          "sizeBytes": 10332974,
+          "source": "손잡이커버(뒷자리)/IMG_4457.MOV"
+        }
+      ]
+    },
+    "견인고리 커버": {
+      "slug": "04_tow_hook_cover",
+      "photos": [
+        {
+          "src": "product-media/photos/04_tow_hook_cover/01.webp",
+          "card": "product-media/photos/04_tow_hook_cover/01_card.webp",
+          "source": "견인고리 커버/IMG_4575.jpeg"
+        },
+        {
+          "src": "product-media/photos/04_tow_hook_cover/02.webp",
+          "card": "product-media/photos/04_tow_hook_cover/02_card.webp",
+          "source": "견인고리 커버/IMG_4576.jpeg"
+        },
+        {
+          "src": "product-media/photos/04_tow_hook_cover/03.webp",
+          "card": "product-media/photos/04_tow_hook_cover/03_card.webp",
+          "source": "견인고리 커버/output_485332106.jpg"
+        }
+      ],
+      "videos": []
+    },
+    "전면 번호판 로고": {
+      "slug": "11_front_plate_logo",
+      "photos": [
+        {
+          "src": "product-media/photos/11_front_plate_logo/01.webp",
+          "card": "product-media/photos/11_front_plate_logo/01_card.webp",
+          "source": "전면 번호판 로고/IMG_4577.jpeg"
+        },
+        {
+          "src": "product-media/photos/11_front_plate_logo/02.webp",
+          "card": "product-media/photos/11_front_plate_logo/02_card.webp",
+          "source": "전면 번호판 로고/IMG_4578.jpeg"
+        },
+        {
+          "src": "product-media/photos/11_front_plate_logo/03.webp",
+          "card": "product-media/photos/11_front_plate_logo/03_card.webp",
+          "source": "전면 번호판 로고/IMG_4579.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "뒷자리 번호판 로고": {
+      "slug": "16_rear_plate_logo",
+      "photos": [
+        {
+          "src": "product-media/photos/16_rear_plate_logo/01.webp",
+          "card": "product-media/photos/16_rear_plate_logo/01_card.webp",
+          "source": "뒷자리 번호판 로고/IMG_4324.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "비스트 앰블럼": {
+      "slug": "06_beast_emblem",
+      "photos": [
+        {
+          "src": "product-media/photos/06_beast_emblem/01.webp",
+          "card": "product-media/photos/06_beast_emblem/01_card.webp",
+          "source": "비스트 앰블럼/IMG_4011.jpeg"
+        },
+        {
+          "src": "product-media/photos/06_beast_emblem/02.webp",
+          "card": "product-media/photos/06_beast_emblem/02_card.webp",
+          "source": "비스트 앰블럼/IMG_4567.jpeg"
+        },
+        {
+          "src": "product-media/photos/06_beast_emblem/03.webp",
+          "card": "product-media/photos/06_beast_emblem/03_card.webp",
+          "source": "비스트 앰블럼/IMG_4568.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "후면 카메라 밴틸": {
+      "slug": "17_rear_camera_vent",
+      "photos": [
+        {
+          "src": "product-media/photos/17_rear_camera_vent/01.webp",
+          "card": "product-media/photos/17_rear_camera_vent/01_card.webp",
+          "source": "후면 카메라 밴틸/IMG_4393.jpeg"
+        },
+        {
+          "src": "product-media/photos/17_rear_camera_vent/02.webp",
+          "card": "product-media/photos/17_rear_camera_vent/02_card.webp",
+          "source": "후면 카메라 밴틸/IMG_4395.jpeg"
+        },
+        {
+          "src": "product-media/photos/17_rear_camera_vent/03.webp",
+          "card": "product-media/photos/17_rear_camera_vent/03_card.webp",
+          "source": "후면 카메라 밴틸/IMG_4566.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "스타링크 거치대(실내+트럭내부)": {
+      "slug": "09_starlink_mount",
+      "photos": [
+        {
+          "src": "product-media/photos/09_starlink_mount/01.webp",
+          "card": "product-media/photos/09_starlink_mount/01_card.webp",
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4342.jpeg"
+        },
+        {
+          "src": "product-media/photos/09_starlink_mount/02.webp",
+          "card": "product-media/photos/09_starlink_mount/02_card.webp",
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4343.jpeg"
+        },
+        {
+          "src": "product-media/photos/09_starlink_mount/03.webp",
+          "card": "product-media/photos/09_starlink_mount/03_card.webp",
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4344.jpeg"
+        },
+        {
+          "src": "product-media/photos/09_starlink_mount/04.webp",
+          "card": "product-media/photos/09_starlink_mount/04_card.webp",
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4345.jpeg"
+        },
+        {
+          "src": "product-media/photos/09_starlink_mount/05.webp",
+          "card": "product-media/photos/09_starlink_mount/05_card.webp",
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4346.jpeg"
+        }
+      ],
+      "videos": [
+        {
+          "src": "product-media/videos/09_starlink_mount_install.mp4",
+          "title": "설치 영상",
+          "durationSec": 11.4,
+          "sizeBytes": 7163470,
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4589.MOV"
+        },
+        {
+          "src": "product-media/videos/09_starlink_mount_cable.mp4",
+          "title": "케이블 정리 영상",
+          "durationSec": 24.7,
+          "sizeBytes": 13325416,
+          "source": "스타링크 거치대(실내+트럭내부)/IMG_4592.MOV"
+        }
+      ]
+    },
+    "한쑈 블랙박스 벤틸 커버": {
+      "slug": "15_hansshow_dashcam_cover",
+      "photos": [
+        {
+          "src": "product-media/photos/15_hansshow_dashcam_cover/01.webp",
+          "card": "product-media/photos/15_hansshow_dashcam_cover/01_card.webp",
+          "source": "한쑈 블랙박스 커버/IMG_4569.jpeg"
+        },
+        {
+          "src": "product-media/photos/15_hansshow_dashcam_cover/02.webp",
+          "card": "product-media/photos/15_hansshow_dashcam_cover/02_card.webp",
+          "source": "한쑈 블랙박스 커버/IMG_4570.jpeg"
+        },
+        {
+          "src": "product-media/photos/15_hansshow_dashcam_cover/03.webp",
+          "card": "product-media/photos/15_hansshow_dashcam_cover/03_card.webp",
+          "source": "한쑈 블랙박스 커버/IMG_4571.jpeg"
+        },
+        {
+          "src": "product-media/photos/15_hansshow_dashcam_cover/04.webp",
+          "card": "product-media/photos/15_hansshow_dashcam_cover/04_card.webp",
+          "source": "한쑈 블랙박스 커버/IMG_4597.jpeg"
+        }
+      ],
+      "videos": []
+    },
+    "한쑈 블랙박스 연장 거치대": {
+      "slug": "19_hansshow_extension_mount",
+      "photos": [
+        {
+          "src": "product-media/photos/19_hansshow_extension_mount/01.webp",
+          "card": "product-media/photos/19_hansshow_extension_mount/01_card.webp",
+          "source": "한쑈 블랙박스 연장 거치대/IMG_4593.jpeg"
+        },
+        {
+          "src": "product-media/photos/19_hansshow_extension_mount/02.webp",
+          "card": "product-media/photos/19_hansshow_extension_mount/02_card.webp",
+          "source": "한쑈 블랙박스 연장 거치대/IMG_4595.jpeg"
+        },
+        {
+          "src": "product-media/photos/19_hansshow_extension_mount/03.webp",
+          "card": "product-media/photos/19_hansshow_extension_mount/03_card.webp",
+          "source": "한쑈 블랙박스 연장 거치대/IMG_4596.jpeg"
+        }
+      ],
+      "videos": []
+    }
+  }
+}

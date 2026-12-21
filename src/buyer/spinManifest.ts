@@ -102,7 +102,22 @@ export function parseSpinManifest(data: unknown, root = spinRoot()): SpinManifes
       add(k, v);
     }
   }
+  applySpinAliases(out);
   return out;
+}
+
+/** 스핀 매니페스트 이름 ↔ 주문관리 정식 제품명이 다를 때 둘 다로 찾을 수 있게 별칭 등록 */
+export const SPIN_NAME_ALIASES: Record<string, string[]> = {
+  '한쑈 블랙박스 커버': ['한쑈 블랙박스 벤틸 커버'],
+  '한쑈 블랙박스 벤틸 커버': ['한쑈 블랙박스 커버'],
+};
+
+function applySpinAliases(out: SpinManifest): void {
+  for (const [from, tos] of Object.entries(SPIN_NAME_ALIASES)) {
+    const e = out[from];
+    if (!e) continue;
+    for (const to of tos) if (!out[to]) out[to] = { ...e, name: to };
+  }
 }
 
 let cache: Promise<SpinManifest> | null = null;

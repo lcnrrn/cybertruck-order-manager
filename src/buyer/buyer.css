@@ -255,3 +255,35 @@ label{display:block;font-size:13px;font-weight:800;margin:14px 0 7px}
 .b-lb-video{width:min(100%,900px);aspect-ratio:16/9;max-height:calc(100dvh - 160px);display:flex;align-items:center;justify-content:center;background:#000;border-radius:12px;overflow:hidden}
 .b-lb-video iframe{width:100%;height:100%;border:0}
 .b-lb-video-link{display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-radius:10px;background:#fff;color:#111827;font-weight:700;text-decoration:none}
+
+/* 실차 사진·설치 영상 미디어 */
+.b-prod-photo-wrap{position:relative;line-height:0}
+.b-prod-photo-wrap .b-prod-photo{width:100%}
+.b-video-badge{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border:0;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:800;line-height:1.3;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.b-video-badge:hover{background:#b91c1c}
+.b-video-badge.sm{left:3px;top:3px;bottom:auto;padding:0 3px;gap:1px;font-size:8px;box-shadow:none;pointer-events:none}
+.b-pitem-photo{position:relative}
+.b-pitem-photo .b-video-badge.sm{left:0;top:0}
+.b-video-link{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:5px 10px;border:1px solid #fecaca;border-radius:999px;background:#fef2f2;color:#b91c1c;font-size:12.5px;font-weight:700;cursor:pointer}
+.b-video-link:hover{background:#fee2e2}
+
+.b-lb.has-thumbs{padding-bottom:max(118px,calc(env(safe-area-inset-bottom) + 112px))}
+.b-lb.has-thumbs .b-lb-img{max-height:calc(100dvh - 200px)}
+.b-lb-gallery{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.b-lb-count{padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
+.b-lb-thumbs{display:flex;gap:6px;max-width:calc(100% - 24px);overflow-x:auto;padding:3px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.b-lb-thumbs::-webkit-scrollbar{display:none}
+.b-lb-thumbs button{flex:none;width:52px;height:52px;padding:0;border:2px solid transparent;border-radius:8px;background:#111;overflow:hidden;cursor:pointer;opacity:.6}
+.b-lb-thumbs button.on{border-color:#fff;opacity:1}
+.b-lb-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.b-lb-products{display:flex;align-items:center;gap:8px;color:#e5e7eb;font-size:12px}
+.b-lb-products button{width:26px;height:26px;border:0;border-radius:13px;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+
+.b-lb-videos{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(100%,900px);max-height:100%}
+.b-lb-vpick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.b-lb-vpick button{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 13px;background:transparent;color:#e5e7eb;font-size:13px;font-weight:700;cursor:pointer}
+.b-lb-vpick button.on{background:#fff;color:#111827;border-color:transparent}
+.b-lb-vpick button small{font-weight:600;opacity:.75}
+.b-lb-vtitle{color:#e5e7eb;font-size:13px;font-weight:700}
+.b-lb-mp4{display:block;max-width:100%;max-height:calc(100dvh - 210px);width:auto;height:auto;background:#000;border-radius:12px}
+.b-lb-vguide{display:inline-flex;align-items:center;gap:5px;color:#cbd5e1;font-size:12px}
