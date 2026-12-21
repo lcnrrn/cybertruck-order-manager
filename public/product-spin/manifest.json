@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T12:28:10.189Z",
+  "generatedAt": "2026-12-21T05:10:01.648Z",
   "products": {
     "DC콤보+J1772 거치대": {
       "slug": "01_dc_combo_j1772_card",
@@ -95,6 +95,12 @@
     },
     "휴대폰 마운트 거치대": {
       "slug": "18_phone_mount",
+      "poster": "poster.webp",
+      "midCount": 36,
+      "highCount": 24
+    },
+    "한쑈 블랙박스 연장 거치대": {
+      "slug": "19_hansshow_extension_mount",
       "poster": "poster.webp",
       "midCount": 36,
       "highCount": 24
