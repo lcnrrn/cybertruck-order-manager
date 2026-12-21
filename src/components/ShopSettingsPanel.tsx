@@ -75,7 +75,7 @@ export function ShopSettingsPanel({ copyText, onSaved, onClose }: Props) {
           <label>택배비 1건(원)<input value={f.shipFee} onChange={set('shipFee')} inputMode="numeric" placeholder={String(DEFAULT_SHIP_FEE)} /></label>
           <label>서비스(무료배송) 택배비 — 내가 내는 금액(원)<input value={f.svcShipFee} onChange={set('svcShipFee')} inputMode="numeric" placeholder={String(DEFAULT_SVC_SHIP_FEE)} /></label>
         </div>
-        <p className="muted-line">주문 수정에서 「우체국 택배」 줄의 [서비스]를 켜면 이 금액(기본 {DEFAULT_SVC_SHIP_FEE.toLocaleString('ko-KR')}원)이 지출(택배비)로 잡혀 예상 잔고에서 빠져요. 끄면 다시 돌아와요. 구매자에게 받는 택배비(4,000원)와는 별개예요. 금액을 바꿔도 이미 잡힌 지출은 그대로이고 앞으로 켜는 주문부터 적용돼요.</p>
+        <p className="muted-line">주문 수정에서 「우체국 택배」 줄의 [서비스]를 켜면 이 금액(기본 {DEFAULT_SVC_SHIP_FEE.toLocaleString('ko-KR')}원)이 지출(택배비)로 잡혀 예상 잔고에서 빠져요. 끄면 다시 돌아와요. 구매자에게 받는 택배비(4,500원)와는 별개예요. 금액을 바꿔도 이미 잡힌 지출은 그대로이고 앞으로 켜는 주문부터 적용돼요.</p>
       </section>
 
       <section className="panel">

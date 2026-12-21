@@ -4,7 +4,7 @@ import { COURIER_FEE_CATEGORY, type Expense, type ExpenseState } from './expense
 import { SHIPPING_NAME } from './production';
 import { activeShipments } from './shipments';
 
-/** 서비스(무료배송) 우체국 택배 — 판매자가 내는 택배비 기본값(원). 구매자에게 받는 택배비(4,000원)와 별개 */
+/** 서비스(무료배송) 우체국 택배 — 판매자가 내는 택배비 기본값(원). 구매자에게 받는 택배비(4,500원)와 별개 */
 export const DEFAULT_SVC_SHIP_FEE = 4500;
 
 export function svcShipFeeOf(shop: Pick<ShopSettings, 'svcShipFee'>): number {

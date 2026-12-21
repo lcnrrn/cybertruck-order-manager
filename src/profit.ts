@@ -8,7 +8,7 @@ import { isAsOrder } from './asOrder';
 import { orderGrams, parseOrderProducts, unitPrice } from './production';
 
 export const DEFAULT_COST_PER_GRAM = 20; // PLA 1kg ≈ 2만 원
-export const DEFAULT_SHIP_FEE = 4000;
+export const DEFAULT_SHIP_FEE = 4500;
 
 /** 필라멘트 1g 원가: 직접 지정 > 구매 기록(금액·g 있는 것) 평균 > 기본값 */
 export function costPerGram(shop: ShopSettings, fil: Pick<FilamentState, 'entries'> | null): { value: number; source: 'shop' | 'purchase' | 'default' } {
