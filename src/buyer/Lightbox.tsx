@@ -168,9 +168,9 @@ export function PhotoLightbox({ state, onClose, onIndex, guides }: Props & Light
   const hasVideo = videos.length > 0 || !!guide;
 
   const tabs: { id: Tab; label: string }[] = [];
-  if (spin && spin.midCount > 0) tabs.push({ id: 'spin', label: '360° 보기' });
+  if (spin && spin.midCount > 0) tabs.push({ id: 'spin', label: '360° 회전' });
   tabs.push({ id: 'photo', label: '실차 장착' });
-  if (hasVideo) tabs.push({ id: 'video', label: '설치 영상' });
+  if (hasVideo) tabs.push({ id: 'video', label: '▶ 설치 영상' });
 
   // 한 번 고른 탭은 옵션(제품)을 넘겨도 유지. 그 제품에 없는 탭이면 아래에서 실차 장착으로
   const [picked, setPicked] = useState<Tab | null>(state.tab ?? null);

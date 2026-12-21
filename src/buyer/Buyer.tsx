@@ -10,8 +10,11 @@ import {
   House,
   Minus,
   PackageCheck,
+  Camera,
+  Images,
   Play,
   Plus,
+  RotateCw,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -216,6 +219,10 @@ function OrderPage() {
         {!apiReady() && <NotReady />}
         <section className="b-card">
           <h2 className="b-h">① 제품 선택</h2>
+          <p className="b-media-hint">
+            <Images size={16} aria-hidden />
+            <span>제품별 <b>실차 사진</b> · <b>360° 회전</b> · <b>설치 영상</b> 버튼을 눌러 바로 확인해 보세요</span>
+          </p>
           <div className="b-grid">
             {CATALOG.map((g, gi) => {
               const alts = Object.fromEntries(g.options.map((o) => [o.name, o.label]));
@@ -230,8 +237,6 @@ function OrderPage() {
                   : headSpin
                     ? { src: spin[headSpin.name].poster }
                     : undefined;
-              const groupHasSpin = g.options.some((o) => spin[o.name] && spin[o.name].midCount > 0);
-              const groupHasVideo = g.options.some((o) => (media[o.name]?.videos.length ?? 0) > 0);
               const groupVideoIdx = Math.max(0, groupPhotos.findIndex((p) => (media[p.name || '']?.videos.length ?? 0) > 0));
               const openGroup = (tab?: LightboxTab) => {
                 const list = groupPhotos.length ? groupPhotos : headProps ? [{ src: headProps.src, alt: g.title, name: g.options[0]?.name }] : [];
@@ -243,15 +248,9 @@ function OrderPage() {
                 <article className={`b-product${picked ? ' on' : ''}`} key={g.title}>
                   {headProps ? (
                     <div className="b-prod-photo-wrap">
-                      <button type="button" className="b-prod-photo" onClick={() => openGroup()} aria-label={`${g.title} 사진 크게 보기`}>
+                      <button type="button" className="b-prod-photo" onClick={() => openGroup('photo')} aria-label={`${g.title} 실차 사진 보기`}>
                         <img className="b-prod-img" alt={g.title} loading="lazy" decoding="async" {...headProps} />
-                        {groupHasSpin ? <span className="b-360" aria-label="360도 보기 가능">360°</span> : null}
                       </button>
-                      {groupHasVideo ? (
-                        <button type="button" className="b-video-badge" onClick={() => openGroup('video')} aria-label={`${g.title} 설치 영상 보기`}>
-                          <Play size={11} fill="currentColor" aria-hidden /> 영상
-                        </button>
-                      ) : null}
                     </div>
                   ) : (
                     <span className="b-prod-img b-prod-ph">{gi + 1}</span>
@@ -274,10 +273,8 @@ function OrderPage() {
                           {multi ? (
                             <div className={`cardOptionChip${n ? ' selected' : ''}`}>
                               {optThumb ? (
-                                <button type="button" className="b-chip-thumb" onClick={() => lb.open(optPhotos, 0)} aria-label={`${o.label} 사진 크게 보기`}>
+                                <button type="button" className="b-chip-thumb" onClick={() => lb.open(optPhotos, 0, 'photo')} aria-label={`${o.label} 실차 사진 보기`}>
                                   <img alt="" loading="lazy" decoding="async" {...optThumb} />
-                                  {optSpin ? <span className="b-360 sm" aria-hidden>360°</span> : null}
-                                  {optVideo ? <span className="b-video-badge sm" aria-label="설치 영상 있음"><Play size={7} fill="currentColor" aria-hidden />영상</span> : null}
                                 </button>
                               ) : null}
                               <button type="button" className="b-chip-main" aria-pressed={n > 0} onClick={() => bump(o.name, n ? -n : 1)}>
@@ -297,28 +294,42 @@ function OrderPage() {
                             </>
                           )}
                           {o.note ? <em className="b-opt-warn">{o.note}</em> : null}
-                          {!multi && (media[o.name]?.videos.length ?? 0) > 0 ? (
-                            <button
-                              type="button"
-                              className="b-video-link"
-                              onClick={() => lb.open(photosWithSpin([o.name], shop.images, alts, spin, media), 0, 'video')}
-                            >
-                              <Play size={12} fill="currentColor" aria-hidden /> 설치 영상 보기
-                              {(media[o.name]?.videos.length ?? 0) > 1 ? `(${media[o.name].videos.length}개)` : ''}
-                            </button>
-                          ) : null}
-                          {multi && optVideo ? (
-                            <button
-                              type="button"
-                              className="b-video-link"
-                              onClick={() => lb.open(optPhotos.length ? optPhotos : photosWithSpin([o.name], shop.images, alts, spin, media), 0, 'video')}
-                            >
-                              <Play size={12} fill="currentColor" aria-hidden /> {o.label} 설치 영상 보기
-                            </button>
-                          ) : null}
                           {o.guideUrl ? (
                             <a className="b-guide" href={o.guideUrl} target="_blank" rel="noopener noreferrer"><span>▶ 설치 방법 보기</span><b>›</b></a>
                           ) : null}
+                          {(() => {
+                            const photoN = media[o.name]?.photos.length ?? 0;
+                            const hasPhoto = photoN > 0 || !!optProps || !!spin[o.name];
+                            if (!hasPhoto && !optSpin && !optVideo) return null;
+                            const list = () => {
+                              const l = photosWithSpin(multi ? order : [o.name], shop.images, alts, spin, media);
+                              return l.length ? l : optThumb ? [{ src: optThumb.src, alt: o.label, name: o.name }] : [];
+                            };
+                            const vN = media[o.name]?.videos.length ?? 0;
+                            return (
+                              <div className="b-media-actions" role="group" aria-label={`${o.label} 사진·360°·영상 보기`}>
+                                {multi ? <div className="b-media-opt">{o.label}</div> : null}
+                                {hasPhoto ? (
+                                  <button type="button" className="b-media-btn photo" onClick={() => lb.open(list(), 0, 'photo')}>
+                                    {photoN > 1 ? <Images size={16} aria-hidden /> : <Camera size={16} aria-hidden />}
+                                    <span>{photoN > 1 ? `실차 사진 (${photoN}장)` : '실차 사진'}</span>
+                                  </button>
+                                ) : null}
+                                {optSpin ? (
+                                  <button type="button" className="b-media-btn spin" onClick={() => lb.open(list(), 0, 'spin')}>
+                                    <RotateCw size={16} aria-hidden />
+                                    <span>360° 회전 보기</span>
+                                  </button>
+                                ) : null}
+                                {optVideo ? (
+                                  <button type="button" className="b-media-btn video" onClick={() => lb.open(list(), 0, 'video')}>
+                                    <Play size={15} fill="currentColor" aria-hidden />
+                                    <span>{vN > 1 ? `설치 영상 (${vN})` : '설치 영상 보기'}</span>
+                                  </button>
+                                ) : null}
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}
