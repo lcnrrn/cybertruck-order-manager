@@ -180,6 +180,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* ═════════ 대시보드 (홈) ═════════ */
 .dash { display: flex; flex-direction: column; gap: 14px; }
+.attention-panel { border-color: rgba(255,194,75,0.28); }
+.attention-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.attention-list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 4px; color: var(--text); }
+.attention-labels { display: flex; flex-wrap: wrap; gap: 4px; flex: none; max-width: 42%; }
+.attention-detail { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pill.gift { background: rgba(167,139,250,0.14); color: #d9ccff; border-color: rgba(167,139,250,0.35); }
+.pill.refund { background: rgba(255,107,107,0.14); color: #ffb3b3; border-color: rgba(255,107,107,0.35); }
+.hero-shots { position: absolute; right: 14px; bottom: 14px; z-index: 1; display: flex; gap: 8px; }
+.hero-shots img { width: 62px; height: 62px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 10px 24px rgba(0,0,0,0.35); }
+.dash-hero .truck { opacity: 0.28; }
 .dash-hero {
   position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px;
   background: var(--steel-line), var(--steel-grad);
@@ -295,10 +305,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .tabbar-brand .brand-mark .eyebrow { font-size: 9.5px; letter-spacing: 0.1em; }
   .tab-orders .order-list, .tab-make .order-list { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 }
-.dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow { position: relative; z-index: 1; }
+.dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow, .dash-hero .hero-profit { position: relative; z-index: 1; max-width: calc(100% - 220px); }
 @media (max-width: 520px) {
-  .dash-hero .truck { width: 118px; opacity: 0.55; bottom: 2px; right: -8px; }
-  .dash-hero p { max-width: 78%; }
+  .dash-hero { padding-bottom: 72px; }
+  .dash-hero .truck { width: 118px; opacity: 0.18; bottom: 2px; right: -8px; }
+  .dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow, .dash-hero .hero-profit { max-width: 100%; }
+  .hero-shots { right: 10px; bottom: 10px; gap: 6px; }
+  .hero-shots img { width: 46px; height: 46px; border-radius: 12px; }
 }
 .screen-title .brand-mark .brand-logo { width: 16px; height: 16px; }
 /* 제품 관리 필라멘트 줄 — 한 줄로 */
@@ -489,6 +502,135 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .dash-hero .hero-profit { position: relative; z-index: 1; display: block; margin-top: 4px; font-size: 13px; color: var(--text-muted); }
 .dash-hero .hero-profit b { color: #4ade80; font-weight: 700; }
 .dash-hero .hero-profit small { margin-left: 6px; opacity: .7; font-size: 11.5px; }
+
+/* ═════════ 게임 HUD · 입체 대시보드 ═════════ */
+.tab-home .app,
+.app.tab-home { background: transparent; }
+.tab-home .sticky-top .btn,
+.tab-home .google-connect-btn,
+.tab-home .google-sync-bar .btn {
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 4px 0 #07090d, 0 10px 18px rgba(0,0,0,0.35);
+}
+.tab-home .sticky-top .btn:active,
+.tab-home .google-connect-btn:active,
+.tab-home .google-sync-bar .btn:active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 0 #07090d; }
+.tabbar-item.is-active .tabbar-ico {
+  background: linear-gradient(180deg, rgba(94,225,255,0.28), rgba(59,130,246,0.12));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 4px 0 rgba(0,0,0,0.35), 0 0 16px rgba(94,225,255,0.25);
+}
+.dash-game { perspective: 1100px; gap: 16px; }
+.dash-game .dash-hero {
+  min-height: 210px;
+  padding: 22px 22px 20px;
+  border-radius: 26px;
+  background:
+    radial-gradient(460px 200px at 86% 78%, rgba(94,225,255,0.28), transparent 68%),
+    linear-gradient(180deg, rgba(255,255,255,0.12), transparent 30%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 18px),
+    linear-gradient(165deg, #3b4554 0%, #151a22 46%, #242b36 100%);
+  border: 1px solid rgba(186,230,253,0.28);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -10px 18px rgba(0,0,0,0.28), 0 12px 0 #080b10, 0 26px 40px rgba(0,0,0,0.5);
+  transform: rotateX(3deg);
+  transform-style: preserve-3d;
+}
+.dash-game .hero-stage {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  width: 280px;
+  height: 168px;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+.dash-game .dash-hero .truck {
+  right: 28px;
+  bottom: 34px;
+  width: 196px;
+  opacity: 1;
+  filter: drop-shadow(0 14px 10px rgba(0,0,0,0.55)) drop-shadow(0 0 16px rgba(94,225,255,0.25));
+  transform: rotateY(-18deg) rotateX(12deg) translateZ(18px);
+}
+.dash-game .hero-shots {
+  right: 8px;
+  bottom: 10px;
+  gap: 0;
+  perspective: 640px;
+}
+.dash-game .hero-shots img {
+  width: 64px;
+  height: 64px;
+  margin-left: -14px;
+  border-radius: 16px;
+  border: 2px solid rgba(255,255,255,0.42);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 10px 0 #07090d, 0 16px 20px rgba(0,0,0,0.45);
+  transform: rotateY(-28deg) rotateX(14deg) translateZ(24px) translateY(calc(var(--i, 0) * -8px));
+}
+.dash-game .kpi,
+.dash-game .quick button,
+.dash-game .panel,
+.dash-game .alert-row {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0) 34%),
+    linear-gradient(180deg, #1c232d, #12171e);
+  border: 1px solid rgba(255,255,255,0.14);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.24), inset 0 -8px 14px rgba(0,0,0,0.22), 0 9px 0 #07090d, 0 18px 26px rgba(0,0,0,0.42);
+}
+.dash-game .kpi {
+  transform: rotateX(8deg);
+  transform-origin: center bottom;
+  transition: transform .16s var(--ease), box-shadow .16s var(--ease);
+}
+.dash-game .kpi:hover { transform: rotateX(3deg) translateY(-3px); }
+.dash-game .kpi:active { transform: rotateX(8deg) translateY(5px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 3px 0 #07090d, 0 8px 14px rgba(0,0,0,0.35); }
+.dash-game .kpi-ico,
+.dash-game .quick button span.qi {
+  border-radius: 12px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.38), inset 0 -3px 0 rgba(0,0,0,0.28), 0 5px 0 rgba(0,0,0,0.35), 0 8px 14px color-mix(in srgb, var(--k, #3b82f6) 35%, transparent);
+}
+.dash-game .quick button {
+  border-radius: 18px;
+  padding-bottom: 16px;
+  transform: translateZ(0);
+}
+.dash-game .quick button:hover { transform: translateY(-2px); }
+.dash-game .quick button:active { transform: translateY(5px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 3px 0 #07090d; }
+.dash-game .quick button span.qi { width: 46px; height: 46px; border-radius: 16px; }
+.dash-game .quick button b.qb {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 3px 0 #7f1d1d;
+}
+.dash-game .panel { border-radius: 22px; }
+.dash-game .rank .thumb,
+.dash-game .avatar {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 5px 0 rgba(0,0,0,0.35), 0 8px 12px rgba(0,0,0,0.3);
+}
+.dash-game .rank .thumb { transform: rotateY(-12deg) rotateX(6deg); }
+.dash-game .pill {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 0 rgba(0,0,0,0.28);
+}
+.dash-game .attention-list button {
+  border-radius: 12px;
+  background: rgba(255,255,255,0.02);
+}
+.dash-game .stock-list .swatch {
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 4px 0 rgba(0,0,0,0.35);
+}
+@media (max-width: 700px) {
+  .dash-game .dash-hero { min-height: 228px; transform: none; padding-bottom: 86px; }
+  .dash-game .hero-stage { width: 200px; height: 128px; }
+  .dash-game .dash-hero .truck { width: 132px; right: 10px; bottom: 40px; opacity: 0.88; transform: none; }
+  .dash-game .hero-shots img { width: 44px; height: 44px; transform: rotateY(-16deg) rotateX(8deg); }
+  .dash-game .kpi { transform: none; }
+  .dash-game .kpi:hover { transform: none; }
+  .dash-game .rank .thumb { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dash-game .dash-hero,
+  .dash-game .kpi,
+  .dash-game .dash-hero .truck,
+  .dash-game .hero-shots img,
+  .dash-game .rank .thumb { transform: none; }
+}
 
 /* 예상 통장 잔고 */
 .bal-panel { display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--text); margin: 12px 0; }

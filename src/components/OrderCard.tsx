@@ -47,6 +47,8 @@ interface Props {
   asParent?: Order | null;
   /** 주문 카드로 이동 */
   onJump?: (id: string) => void;
+  /** 결제구분 탭 값 (읽기 전용) */
+  payClass?: string | null;
 }
 
 export function OrderCard({
@@ -72,6 +74,7 @@ export function OrderCard({
   asCount = 0,
   asParent,
   onJump,
+  payClass,
 }: Props) {
   const blHit = blacklist?.length ? matchBlacklist(order.phone, order.address, blacklist) : null;
   const refunded = refundTotal(order);
@@ -314,7 +317,7 @@ export function OrderCard({
           </ul>
         ) : null}
         <p className="order-address">{order.address || '주소 없음'}</p>
-        <PayBadge order={order} products={products} onToggle={onTogglePaid} showAmount />
+        <PayBadge order={order} products={products} onToggle={onTogglePaid} showAmount payClass={payClass} />
         <p className="order-phone">{formatPhoneDisplay(order.phone) || '연락처 없음'}</p>
         {order.trackingNumber ? (
           <p className="order-tracking" title="등기번호">

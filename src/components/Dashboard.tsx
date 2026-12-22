@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Plus,
   Spool,
+  TriangleAlert,
   Trophy,
   Truck,
   Wallet,
@@ -26,12 +27,16 @@ import { isFullyShipped } from '../shipments';
 import { Bars, Ring, Sparkline } from '../ui/Charts';
 import { TruckArt } from '../ui/Art';
 import { useProductImages } from '../productImages';
+import { repoPhoto } from '../productPhotos';
 import { useShopSettings } from '../shop';
 import { estimateBalance, useExpenseState } from '../balance';
 import { BalanceBreakdown } from './BalanceBreakdown';
 import { costPerGram, monthlyProfit, shipFeeOf } from '../profit';
+import { buildAttention, payClassOf } from '../attention';
+import type { SheetExtras } from '../google/sheetExtras';
 
 const DAY = 86400000;
+const HERO_SHOTS = ['트럭 MAT', '태블릿 마그네틱 거치대', 'DC콤보+J1772+아울렛'];
 
 function startOfDay(ts: number): number {
   const d = new Date(ts);
@@ -59,10 +64,25 @@ export function statusPill(o: Order): { cls: string; label: string } {
   return { cls: 'wait', label: '대기' };
 }
 
+function payTone(pay: string | null): string {
+  if (pay === '미입금') return 'unpaid';
+  if (pay === '증정' || pay === '무상 AS' || pay === '베타테스트') return 'gift';
+  if (pay === '결제완료') return 'paid';
+  return 'wait';
+}
+
+function countsAsUnpaid(order: Order, products: Product[], extras: SheetExtras): boolean {
+  const pay = payClassOf(order, products, extras);
+  if (pay === '증정' || pay === '무상 AS' || pay === '베타테스트') return false;
+  if (pay === '미입금') return true;
+  return isUnpaid(order, products);
+}
+
 interface Props {
   orders: Order[];
   products: Product[];
   filament: FilamentState;
+  extras: SheetExtras;
   postPending: number;
   smsPending: number;
   onGo: (tab: 'orders' | 'make' | 'sales' | 'customers') => void;
@@ -72,7 +92,7 @@ interface Props {
   onFilter: (f: '미입금' | '제작중' | '작업중') => void;
 }
 
-export function Dashboard({ orders, products, filament, postPending, smsPending, onGo, onOpen, onNew, onEdit, onFilter }: Props) {
+export function Dashboard({ orders, products, filament, extras, postPending, smsPending, onGo, onOpen, onNew, onEdit, onFilter }: Props) {
   const images = useProductImages();
   const shop = useShopSettings();
   const cpg = costPerGram(shop, filament).value;
@@ -80,6 +100,16 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
   const exp = useExpenseState();
   const est = useMemo(() => estimateBalance(exp, orders, products, filament), [exp, orders, products, filament]);
   const mp = useMemo(() => monthlyProfit(orders, products, cpg, fee, 1)[0], [orders, products, cpg, fee]);
+  const attention = useMemo(() => {
+    const rows = buildAttention(orders, products, extras).filter((item) => item.kind === 'compat' || item.kind === 'qty' || item.kind === 'ready' || (item.kind === 'note' && /합배송/.test(item.detail)));
+    const map = new Map<string, { orderId: string; name: string; labels: string[]; detail: string }>();
+    for (const item of rows) {
+      const cur = map.get(item.orderId);
+      if (!cur) map.set(item.orderId, { orderId: item.orderId, name: item.name, labels: [item.label], detail: item.detail });
+      else if (!cur.labels.includes(item.label)) cur.labels.push(item.label);
+    }
+    return [...map.values()];
+  }, [orders, products, extras]);
   const d = useMemo(() => {
     const now = Date.now();
     const today = startOfDay(now);
@@ -133,7 +163,7 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
         mk.total += amt;
         if (o.paid) mk.paid += amt;
       }
-      if (isUnpaid(o, products)) {
+      if (countsAsUnpaid(o, products, extras)) {
         unpaidCount += 1;
         unpaidSum += amt;
       }
@@ -163,18 +193,28 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
       todayCount, perDay, monthRev, cumulative, change, making, waiting, unpaidCount, unpaidSum, readyToShip,
       itemsDone, itemsTotal, months, recent, rankRows, lowStock, makeMin: pendingMinutes(orders, products),
     };
-  }, [orders, products, filament]);
+  }, [orders, products, filament, extras]);
 
   const shipWait = d.readyToShip + postPending + smsPending;
   const hour = new Date().getHours();
   const greet = hour < 6 ? '늦은 밤이에요' : hour < 12 ? '좋은 아침이에요' : hour < 18 ? '오늘도 화이팅' : '오늘 하루 수고했어요';
   const maxRank = Math.max(1, ...d.rankRows.map(([, r]) => r.amount));
   const colorOf = (n: string) => products.find((p) => p.name === n)?.color;
+  const heroShots = HERO_SHOTS.map((name) => ({ name, src: repoPhoto(name)?.card })).filter((x) => x.src);
 
   return (
-    <div className="dash">
+    <div className="dash dash-game">
       <section className="dash-hero">
-        <TruckArt />
+        <div className="hero-stage" aria-hidden>
+          <TruckArt />
+          {heroShots.length ? (
+            <div className="hero-shots">
+              {heroShots.map((shot, i) => (
+                <img key={shot.name} src={shot.src} alt="" style={{ ['--i' as string]: String(i) }} />
+              ))}
+            </div>
+          ) : null}
+        </div>
         <span className="eyebrow">CYBERTRUCK · 3D PRINT STUDIO</span>
         <h2>{greet} 👋</h2>
         <p>
@@ -249,6 +289,33 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
         </button>
       ) : null}
 
+      {attention.length > 0 ? (
+        <section className="panel attention-panel" id="dash-attention">
+          <div className="panel-head">
+            <h3><TriangleAlert size={16} />확인 필요</h3>
+            <small>{attention.length}건 · 호환 · 수량 · 출고 · 합배송</small>
+          </div>
+          <ul className="attention-list">
+            {attention.map((item) => (
+              <li key={item.orderId}>
+                <button type="button" onClick={() => {
+                  const target = orders.find((o) => o.id === item.orderId);
+                  if (target) onEdit(target);
+                }}>
+                  <span className="attention-labels">
+                    {item.labels.map((label) => (
+                      <span key={label} className={`pill ${label === '수량 확인' || label === '호환 확인' ? 'unpaid' : label === '출고 대기' ? 'ship' : 'wait'}`}>{label}</span>
+                    ))}
+                  </span>
+                  <span className="attention-detail">{item.detail}</span>
+                  <ChevronRight size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {est ? (
         <button type="button" className="panel bal-panel" onClick={() => onGo('sales')} aria-label="통장 잔고 자세히 보기">
           <div className="panel-head"><h3><Wallet size={16} />통장 잔고 (예상)</h3><small>매출 › 통장 잔고에서 실제 잔고로 맞춰요</small></div>
@@ -313,6 +380,7 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
             <ul className="recent">
               {d.recent.map((o) => {
                 const st = statusPill(o);
+                const pay = payClassOf(o, products, extras);
                 return (
                   <li key={o.id} onClick={() => onEdit(o)} role="button">
                     <span className="avatar" style={{ background: avatarColor(o.name || '?') }}>{(o.name || '?').slice(0, 1)}</span>
@@ -322,7 +390,8 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
                     </span>
                     <span className="rside">
                       <span className={`pill ${st.cls}`}>{st.label}</span>
-                      <small>{isUnpaid(o, products) ? <span className="unpaid-txt">미입금</span> : null} {formatWon(orderAmount(o, products))}</small>
+                      {pay ? <span className={`pill ${payTone(pay)}`}>{pay}</span> : null}
+                      <small>{countsAsUnpaid(o, products, extras) && pay !== '미입금' ? <span className="unpaid-txt">미입금</span> : null} {formatWon(orderAmount(o, products))}</small>
                     </span>
                   </li>
                 );

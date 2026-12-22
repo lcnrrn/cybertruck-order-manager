@@ -48,6 +48,8 @@ import { PullToRefresh } from './components/PullToRefresh';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { notifyEpost } from './epostNotify';
 import { Dashboard } from './components/Dashboard';
+import { useSheetExtras } from './hooks/useSheetExtras';
+import { payClassOf } from './attention';
 import { DepositMatch } from './components/DepositMatch';
 import { PrintQueue } from './components/PrintQueue';
 import { Customers } from './components/Customers';
@@ -354,6 +356,7 @@ export default function App() {
     replaceOrders,
     onToast: showToast,
   });
+  const extras = useSheetExtras();
   const appUpdate = useAppUpdate({ dirty: google.dirty, busy: google.status === 'syncing' || sheet !== 'none' });
   const refreshAll = useCallback(async () => {
     if (await appUpdate.check()) {
@@ -802,6 +805,7 @@ export default function App() {
         products={products}
         {...sharedCardProps}
         asCount={asCounts.get(o.id) || 0}
+        payClass={payClassOf(o, products, extras)}
         asParent={isAsOrder(o) && o.parentId ? orders.find((x) => x.id === o.parentId) || null : null}
         onAs={(orig) => {
           setAsParentId(orig.id);
@@ -928,6 +932,7 @@ export default function App() {
             orders={orders}
             products={products}
             filament={filament}
+            extras={extras}
             postPending={postPending}
             smsPending={smsPending}
             onGo={(t) => switchTab(t)}
