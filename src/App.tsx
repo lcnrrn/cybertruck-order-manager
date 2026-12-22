@@ -48,6 +48,8 @@ import { PullToRefresh } from './components/PullToRefresh';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { notifyEpost } from './epostNotify';
 import { Dashboard } from './components/Dashboard';
+import { useSheetExtras } from './hooks/useSheetExtras';
+import { payClassOf } from './attention';
 import { DepositMatch } from './components/DepositMatch';
 import { PrintQueue } from './components/PrintQueue';
 import { Customers } from './components/Customers';
@@ -87,7 +89,7 @@ type Sheet = 'as' | 'none' | 'deposit' | 'shop' | 'form' | 'import' | 'google' |
 type Tab = 'home' | 'orders' | 'make' | 'sales' | 'customers' | 'more';
 const TAB_KEY = 'cybertruck-last-tab-v2';
 const TABS: { id: Tab; icon: LucideIcon; label: string; title: string }[] = [
-  { id: 'home', icon: House, label: '홈', title: '대시보드' },
+  { id: 'home', icon: House, label: '홈', title: '오늘 작업' },
   { id: 'orders', icon: ClipboardList, label: '주문', title: '주문' },
   { id: 'make', icon: Hammer, label: '제작', title: '제작' },
   { id: 'sales', icon: ChartColumn, label: '매출', title: '매출' },
@@ -354,6 +356,7 @@ export default function App() {
     replaceOrders,
     onToast: showToast,
   });
+  const extras = useSheetExtras();
   const appUpdate = useAppUpdate({ dirty: google.dirty, busy: google.status === 'syncing' || sheet !== 'none' });
   const refreshAll = useCallback(async () => {
     if (await appUpdate.check()) {
@@ -802,6 +805,7 @@ export default function App() {
         products={products}
         {...sharedCardProps}
         asCount={asCounts.get(o.id) || 0}
+        payClass={payClassOf(o, products, extras)}
         asParent={isAsOrder(o) && o.parentId ? orders.find((x) => x.id === o.parentId) || null : null}
         onAs={(orig) => {
           setAsParentId(orig.id);
@@ -927,7 +931,7 @@ export default function App() {
           <Dashboard
             orders={orders}
             products={products}
-            filament={filament}
+            extras={extras}
             postPending={postPending}
             smsPending={smsPending}
             onGo={(t) => switchTab(t)}
