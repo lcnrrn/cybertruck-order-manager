@@ -203,16 +203,18 @@ export function Dashboard({ orders, products, filament, extras, postPending, sms
   const heroShots = HERO_SHOTS.map((name) => ({ name, src: repoPhoto(name)?.card })).filter((x) => x.src);
 
   return (
-    <div className="dash">
+    <div className="dash dash-game">
       <section className="dash-hero">
-        <TruckArt />
-        {heroShots.length ? (
-          <div className="hero-shots" aria-hidden>
-            {heroShots.map((shot) => (
-              <img key={shot.name} src={shot.src} alt="" />
-            ))}
-          </div>
-        ) : null}
+        <div className="hero-stage" aria-hidden>
+          <TruckArt />
+          {heroShots.length ? (
+            <div className="hero-shots">
+              {heroShots.map((shot, i) => (
+                <img key={shot.name} src={shot.src} alt="" style={{ ['--i' as string]: String(i) }} />
+              ))}
+            </div>
+          ) : null}
+        </div>
         <span className="eyebrow">CYBERTRUCK · 3D PRINT STUDIO</span>
         <h2>{greet} 👋</h2>
         <p>
