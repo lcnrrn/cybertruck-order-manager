@@ -61,7 +61,7 @@ export function dirtyOrderIds(local: Order[]): string[] {
   return local.filter((o) => !isSampleOrderId(o.id) && base[o.id] !== orderHash(o)).map((o) => o.id);
 }
 
-const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds', 'orderType', 'parentId', 'asReason'] as const;
+const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds', 'orderType', 'parentId', 'asReason', 'inbound'] as const;
 
 function clean(o: Order): Order {
   if (!o._partial && !o._legacy) return o;
@@ -96,6 +96,8 @@ export function planSync(local: Order[], remote: Order[], base: Record<string, s
     if (l && dirty(l) && l.updatedAt >= r.updatedAt) {
       const sh = mergeShipments(l.shipments, r._partial ? undefined : r.shipments);
       const win = clean({ ...l, ...(sh ? { shipments: sh } : {}) });
+      // 이 기기 주문이 이겨도, 시트에만 있는 유입 기록은 지우지 않음
+      if (!win.inbound && r.inbound) win.inbound = r.inbound;
       merged.push(win);
       write.push(win);
       continue;

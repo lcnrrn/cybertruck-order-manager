@@ -50,6 +50,23 @@ function shopBank_() {
 
 function digits_(s) { return String(s || '').replace(/\D/g, ''); }
 function clip_(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n); }
+
+/** 유입 채널: UTM이 하나라도 있으면 UTM만, 없으면 referrer. 기존 열·필드는 건드리지 않음 */
+function inbound_(body) {
+  var source = clip_(body.utm_source, 80);
+  var medium = clip_(body.utm_medium, 80);
+  var campaign = clip_(body.utm_campaign, 80);
+  var referrer = clip_(body.referrer, 300);
+  var out = {};
+  if (source || medium || campaign) {
+    if (source) out.source = source;
+    if (medium) out.medium = medium;
+    if (campaign) out.campaign = campaign;
+    return out;
+  }
+  if (referrer) out.referrer = referrer;
+  return out.referrer ? out : null;
+}
 function normName_(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
 
 function uid_() {
@@ -187,10 +204,13 @@ function doPost(e) {
       var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(ORDERS);
       var now = Date.now();
       var id = uid_();
+      var progress = { i: id, v: 2, p: snap, x: {} };
+      var src = inbound_(body);
+      if (src) progress.src = src;
       var row = [
         id, name, parts.join(' / '), address, phone, SOURCE, '대기', 'false',
         String(now), String(now), '', '', '', '', '', '', '',
-        JSON.stringify({ i: id, v: 2, p: snap, x: {} }),
+        JSON.stringify(progress),
       ];
       var r = Math.max(sh.getLastRow(), 1) + 1;
       var rng = sh.getRange(r, 1, 1, row.length);

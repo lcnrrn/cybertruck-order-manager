@@ -91,6 +91,8 @@ export interface Order {
   parentId?: string;
   /** AS 사유 (R 열 ar) */
   asReason?: string;
+  /** 주문 페이지 유입 채널 (R 열 src). 기존 주문에는 없음 */
+  inbound?: { source?: string; medium?: string; campaign?: string; referrer?: string };
   createdAt: number;
   updatedAt: number;
   /** (동기화 중에만) 시트 행의 L~R 열이 다른 주문 것으로 밀려 있어 믿을 수 없음 — 저장 안 됨 */
