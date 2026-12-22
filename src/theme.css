@@ -180,24 +180,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* ═════════ 대시보드 (홈) ═════════ */
 .dash { display: flex; flex-direction: column; gap: 14px; }
-.dash-compact { gap: 12px; }
-.work-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 800px) { .work-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.work-strip button { text-align: left; padding: 12px 12px 10px; border-radius: 16px; background: var(--bg-card); border: 1px solid var(--border); color: var(--text); min-width: 0; }
-.work-strip button.warn { border-color: rgba(255,107,107,0.4); background: linear-gradient(180deg, rgba(255,107,107,0.12), var(--bg-card)); }
-.work-strip small { display: block; color: var(--text-muted); font-size: 12px; font-weight: 700; }
-.work-strip b { display: block; margin-top: 2px; font-size: 26px; letter-spacing: -0.03em; line-height: 1.1; }
-.work-strip em { font-style: normal; font-size: 13px; color: var(--text-muted); margin-left: 2px; }
-.work-strip span { display: block; margin-top: 4px; color: var(--text-muted); font-size: 11.5px; }
-.quick-compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.quick-compact button { flex-direction: row; justify-content: center; gap: 6px; padding: 10px 6px; font-size: 12.5px; }
+.attention-panel { border-color: rgba(255,194,75,0.28); }
 .attention-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .attention-list button { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; padding: 8px 4px; color: var(--text); }
 .attention-labels { display: flex; flex-wrap: wrap; gap: 4px; flex: none; max-width: 42%; }
 .attention-detail { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.work-list .rmain small.work-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ffd98a; margin-top: 2px; }
 .pill.gift { background: rgba(167,139,250,0.14); color: #d9ccff; border-color: rgba(167,139,250,0.35); }
 .pill.refund { background: rgba(255,107,107,0.14); color: #ffb3b3; border-color: rgba(255,107,107,0.35); }
+.hero-shots { position: absolute; right: 14px; bottom: 14px; z-index: 1; display: flex; gap: 8px; }
+.hero-shots img { width: 62px; height: 62px; object-fit: cover; border-radius: 16px; border: 1px solid rgba(255,255,255,0.22); box-shadow: 0 10px 24px rgba(0,0,0,0.35); }
+.dash-hero .truck { opacity: 0.28; }
 .dash-hero {
   position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px;
   background: var(--steel-line), var(--steel-grad);
@@ -313,10 +305,13 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   .tabbar-brand .brand-mark .eyebrow { font-size: 9.5px; letter-spacing: 0.1em; }
   .tab-orders .order-list, .tab-make .order-list { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
 }
-.dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow { position: relative; z-index: 1; }
+.dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow, .dash-hero .hero-profit { position: relative; z-index: 1; max-width: calc(100% - 220px); }
 @media (max-width: 520px) {
-  .dash-hero .truck { width: 118px; opacity: 0.55; bottom: 2px; right: -8px; }
-  .dash-hero p { max-width: 78%; }
+  .dash-hero { padding-bottom: 72px; }
+  .dash-hero .truck { width: 118px; opacity: 0.18; bottom: 2px; right: -8px; }
+  .dash-hero h2, .dash-hero p, .dash-hero .big, .dash-hero .eyebrow, .dash-hero .hero-profit { max-width: 100%; }
+  .hero-shots { right: 10px; bottom: 10px; gap: 6px; }
+  .hero-shots img { width: 46px; height: 46px; border-radius: 12px; }
 }
 .screen-title .brand-mark .brand-logo { width: 16px; height: 16px; }
 /* 제품 관리 필라멘트 줄 — 한 줄로 */

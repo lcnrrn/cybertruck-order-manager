@@ -89,7 +89,7 @@ type Sheet = 'as' | 'none' | 'deposit' | 'shop' | 'form' | 'import' | 'google' |
 type Tab = 'home' | 'orders' | 'make' | 'sales' | 'customers' | 'more';
 const TAB_KEY = 'cybertruck-last-tab-v2';
 const TABS: { id: Tab; icon: LucideIcon; label: string; title: string }[] = [
-  { id: 'home', icon: House, label: '홈', title: '오늘 작업' },
+  { id: 'home', icon: House, label: '홈', title: '대시보드' },
   { id: 'orders', icon: ClipboardList, label: '주문', title: '주문' },
   { id: 'make', icon: Hammer, label: '제작', title: '제작' },
   { id: 'sales', icon: ChartColumn, label: '매출', title: '매출' },
@@ -931,6 +931,7 @@ export default function App() {
           <Dashboard
             orders={orders}
             products={products}
+            filament={filament}
             extras={extras}
             postPending={postPending}
             smsPending={smsPending}
