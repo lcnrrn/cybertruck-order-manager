@@ -64,7 +64,7 @@ export function VirtualHQ({ orders, products, extras, lastSyncAt, connected, loc
   const engineRef = useRef<HqEngine | null>(null);
   const panelOpenRef = useRef(false);
   const [room, setRoom] = useState<HqRoomId | null>(null);
-  const [tour, setTour] = useState(true);
+  const [tour, setTour] = useState(false);
   const [hint, setHint] = useState(true);
   const [clock, setClock] = useState(() => new Date());
   const [tick, setTick] = useState(0);
@@ -83,6 +83,7 @@ export function VirtualHQ({ orders, products, extras, lastSyncAt, connected, loc
     });
     engineRef.current = engine;
     engine.setModel(model);
+    engine.setTour(false);
     return () => {
       engine.destroy();
       engineRef.current = null;
@@ -346,7 +347,9 @@ export function VirtualHQ({ orders, products, extras, lastSyncAt, connected, loc
                   if (findOrder(id)) onJump(id);
                 })}
                 <h3>최근 발송 완료</h3>
-                {orderTable(model.doneRecent, false)}
+                {orderTable(model.doneRecent, false, (id) => {
+                  if (findOrder(id)) onJump(id);
+                })}
               </>
             ) : null}
             {room === 'fin' ? (
@@ -398,7 +401,7 @@ export function VirtualHQ({ orders, products, extras, lastSyncAt, connected, loc
               ))}
             </div>
             <div className="hq-note">
-              {model.sourceDetail}. {room === 'logi' ? '출고 전 진행 주문 줄을 누르면 주문 메뉴의 해당 주문으로 이동합니다. 최근 발송 완료 줄을 누르면 기존 주문 수정 화면이 열립니다.' : '주문 줄을 누르면 기존 주문 수정 화면이 열립니다.'}
+              {model.sourceDetail}. {room === 'logi' ? '출고 전 진행 주문과 최근 발송 완료 줄을 누르면 주문 메뉴의 해당 주문으로 이동합니다.' : '주문 줄을 누르면 기존 주문 수정 화면이 열립니다.'}
               {extras.payOk ? ' 결제구분 탭을 읽었습니다.' : ' 결제구분 탭은 아직 읽지 못했습니다.'}
               {extras.overviewOk ? ' 주문 한눈에 탭을 읽었습니다.' : ' 주문 한눈에 탭은 아직 읽지 못했습니다.'}
             </div>

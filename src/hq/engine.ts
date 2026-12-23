@@ -990,7 +990,7 @@ function focusOn(key, zoomOverride) {
   cam.tx = -sx + panelShift;
   cam.ty = -sy + (key === 'all' ? (W < 720 ? -6 : 78) : key === 'hub' ? (W < 720 ? 28 : 96) : (W < 720 ? 24 : 78));
 }
-const tour = { on: true, idx: 0, last: -99, seq: ['all', 'hub', 'prod', 'logi', 'fin', 'design', 'mkt'] };
+const tour = { on: false, idx: 0, last: -99, seq: ['all', 'hub', 'prod', 'logi', 'fin', 'design', 'mkt'] };
 function tourStep(t) {
   if (t - tour.last > 6.5) {
     tour.last = t;
@@ -1094,13 +1094,27 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-function onResize() { resize(); }
+function showOverview() {
+  closePanel();
+  selectedRoom = null;
+  focusOn('all');
+  cam.zoom = cam.tz; cam.x = cam.tx; cam.y = cam.ty;
+}
+function onResize() {
+  const prevW = W, prevH = H;
+  resize();
+  if (!userCam && !selectedRoom && !tour.on && (W !== prevW || H !== prevH)) showOverview();
+}
 window.addEventListener('resize', onResize);
-const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
+const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => onResize()) : null;
 if (ro) ro.observe(cv);
 resize();
-focusOn('all'); cam.zoom = cam.tz; cam.x = cam.tx; cam.y = cam.ty;
+showOverview();
 raf = requestAnimationFrame(frame);
+requestAnimationFrame(() => {
+  resize();
+  if (!userCam && !selectedRoom && !tour.on) showOverview();
+});
 
 window.__hq = {
   setTime(t) { fixedT = t; },
