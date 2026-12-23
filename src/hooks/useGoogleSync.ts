@@ -13,6 +13,7 @@ import { SETTINGS_CHANGED_EVENT } from '../settingsMeta';
 import { checkOutdated } from '../appVersion';
 import { isAuthError, ordersFingerprint, pullMergePush, forceUploadMissing } from '../google/syncCore';
 import { isQuotaError } from '../google/sheets';
+import { refreshSheetExtras } from '../google/sheetExtras';
 
 const LS_SIGNED = 'cybertruck-google-signed';
 const LS_EMAIL = 'cybertruck-google-email';
@@ -238,6 +239,8 @@ export function useGoogleSync({ orders, replaceOrders, onToast }: Options) {
           } catch {
             /* ignore */
           }
+          // 결제구분·주문 한눈에는 읽기만. 실패해도 주문 동기화 결과는 그대로 둔다.
+          void refreshSheetExtras(token);
           return true;
         } catch (e) {
           const msg = e instanceof Error ? e.message : '동기화 실패';
