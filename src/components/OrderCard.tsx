@@ -47,6 +47,8 @@ interface Props {
   asParent?: Order | null;
   /** 주문 카드로 이동 */
   onJump?: (id: string) => void;
+  /** 홈에서 찾아온 주문 강조 */
+  highlighted?: boolean;
 }
 
 export function OrderCard({
@@ -72,6 +74,7 @@ export function OrderCard({
   asCount = 0,
   asParent,
   onJump,
+  highlighted = false,
 }: Props) {
   const blHit = blacklist?.length ? matchBlacklist(order.phone, order.address, blacklist) : null;
   const refunded = refundTotal(order);
@@ -97,7 +100,7 @@ export function OrderCard({
 
 
   return (
-    <article id={`order-${order.id}`} className={`order-card ${order.priority ? 'priority' : ''}${isAsOrder(order) ? ' is-as' : ''}`}>
+    <article id={`order-${order.id}`} className={`order-card ${order.priority ? 'priority' : ''}${isAsOrder(order) ? ' is-as' : ''}${highlighted ? ' is-jump-target' : ''}`}>
       <header className="order-card-header">
         <div className="order-title-row">
           <span className="avatar order-avatar" style={{ background: avatarColor(order.name || '?') }} aria-hidden>{(order.name || '?').slice(0, 1)}</span>
