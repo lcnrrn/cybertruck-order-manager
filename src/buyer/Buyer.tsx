@@ -27,6 +27,8 @@ import type { MediaManifest } from './mediaManifest';
 import type { SpinManifest } from './spinManifest';
 import { productImgProps, withRepoPhotos } from '../productPhotos';
 import { apiReady, fetchCatalog, lookup, shopInfo, submitOrder, type LookupOrder, type ShopInfo } from './api';
+import { captureInbound } from './inbound';
+import { inboundToPost } from '../inboundRecord';
 import { orderItemProgress, pctKey, progressTotals } from '../production';
 import './buyer.css';
 
@@ -137,6 +139,7 @@ function OrderPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState<{ orderNo?: string; total: number; payer: string; items: [string, number][] } | null>(null);
+  const inboundRef = useRef(captureInbound());
 
   const all = useMemo(() => CATALOG.flatMap((g) => g.options), [CATALOG]);
   const sub = all.reduce((s, o) => s + (qty[o.name] || 0) * o.price, 0);
@@ -159,7 +162,7 @@ function OrderPage() {
       const items: Record<string, number> = {};
       for (const [k, v] of Object.entries(qty)) if (v > 0) items[k] = v;
       const payer = f.payer.trim() || f.name.trim();
-      const r = await submitOrder({ ...f, phone, payer, items, agree });
+      const r = await submitOrder({ ...f, phone, payer, items, agree, ...inboundToPost(inboundRef.current) });
       if (!r.ok) setErr(r.error || '접수에 실패했어요. 다시 시도해 주세요');
       else {
         setDone({ orderNo: r.orderNo, total: r.total || total, payer, items: Object.entries(items) });
