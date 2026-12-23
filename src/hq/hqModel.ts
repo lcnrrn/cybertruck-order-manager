@@ -4,6 +4,7 @@ import { toYmd } from '../dates';
 import { formatWon, isUnpaid, orderAmount, orderItemProgress, parseOrderProducts } from '../production';
 import { isFullyDelivered, isFullyShipped } from '../shipments';
 import { isAsOrder } from '../asOrder';
+import { isSampleOrderId } from '../storage';
 import { buildAttention, payClassOf, readyToShip, type AttentionItem } from '../attention';
 import type { SheetExtras } from '../google/sheetExtras';
 
@@ -112,7 +113,8 @@ function orderMemo(order: Order, products: Product[], extras: SheetExtras | null
 function toView(order: Order, products: Product[], extras: SheetExtras | null | undefined, attention: AttentionItem[]): HqOrderView {
   const parsed = parseOrderProducts(order.items, products.map((p) => p.name), order.createdAt);
   const qty = parsed.products.reduce((n, p) => n + p.qty, 0);
-  const pay = payClassOf(order, products, extras) || (isAsOrder(order) ? '무상 AS' : order.paid ? '결제완료' : isUnpaid(order, products) ? '미입금' : '');
+  const overviewPay = extras?.overviewById[order.id]?.payClass;
+  const pay = (overviewPay === '결제완료' || overviewPay === '미입금' || overviewPay === '증정' || overviewPay === '무상 AS' || overviewPay === '베타테스트' ? overviewPay : '') || payClassOf(order, products, extras) || (isAsOrder(order) ? '무상 AS' : order.paid ? '결제완료' : isUnpaid(order, products) ? '미입금' : '');
   return {
     id: order.id,
     date: toYmd(order.createdAt),
@@ -121,12 +123,22 @@ function toView(order: Order, products: Product[], extras: SheetExtras | null | 
     qty: String(qty || 1),
     amount: formatWon(orderAmount(order, products)),
     pay,
-    status: order.status,
+    status: overviewStatus(order, extras) || order.status,
     ship: shipLabel(order),
     delivered: deliveredLabel(order, products),
     memo: orderMemo(order, products, extras, attention),
     ready: readyToShip(order, products),
   };
+}
+
+function overviewStatus(order: Order, extras: SheetExtras | null | undefined): Order['status'] | '' {
+  const raw = extras?.overviewById[order.id]?.status?.replace(/\s+/g, '') || '';
+  if (raw === '제작중' || raw === '대기' || raw === '완료' || raw === '환불') return raw;
+  return '';
+}
+
+function countStatus(rows: { status: string }[], status: string): number {
+  return rows.filter((r) => r.status.replace(/\s+/g, '') === status).length;
 }
 
 function matProgressOf(orders: Order[], products: Product[]): HqMatProgress | null {
@@ -162,8 +174,9 @@ export function buildHqModel(
   extras: SheetExtras | null | undefined,
   opts: { lastSyncAt?: number; connected?: boolean },
 ): HqModel {
-  const attention = buildAttention(orders, products, extras);
-  const views = orders.map((o) => toView(o, products, extras, attention));
+  const sheetOrders = orders.filter((o) => !isSampleOrderId(o.id));
+  const attention = buildAttention(sheetOrders, products, extras);
+  const views = sheetOrders.map((o) => toView(o, products, extras, attention));
   const makingList = views.filter((o) => o.status === '제작중');
   const waitingList = views.filter((o) => o.status === '대기');
   const doneRecent = views.filter((o) => o.status === '완료').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
@@ -173,22 +186,24 @@ export function buildHqModel(
     const m = o.date.slice(0, 7);
     monthCount[m] = (monthCount[m] || 0) + 1;
   }
-  for (const o of orders) {
+  for (const o of sheetOrders) {
     const parsed = parseOrderProducts(o.items, products.map((p) => p.name), o.createdAt);
     for (const p of parsed.products) prodCount[p.name] = (prodCount[p.name] || 0) + p.qty;
   }
   const topProducts = Object.entries(prodCount).sort((a, b) => b[1] - a[1]).slice(0, 5) as [string, number][];
+  const overviewRows = extras?.overviewOk ? Object.values(extras.overviewById) : [];
+  const useOverview = overviewRows.length > 0;
   const stats: HqStats = {
-    total: views.length,
-    making: makingList.length,
-    waiting: waitingList.length,
-    done: views.filter((o) => o.status === '완료').length,
-    refund: views.filter((o) => o.status === '환불').length,
-    paid: views.filter((o) => o.pay === '결제완료').length,
-    gift: views.filter((o) => o.pay === '증정').length,
-    as: views.filter((o) => o.pay === '무상 AS').length,
-    beta: views.filter((o) => o.pay === '베타테스트').length,
-    unpaid: views.filter((o) => o.pay === '미입금').length,
+    total: useOverview ? overviewRows.length : views.length,
+    making: useOverview ? countStatus(overviewRows, '제작중') : makingList.length,
+    waiting: useOverview ? countStatus(overviewRows, '대기') : waitingList.length,
+    done: useOverview ? countStatus(overviewRows, '완료') : views.filter((o) => o.status === '완료').length,
+    refund: useOverview ? countStatus(overviewRows, '환불') : views.filter((o) => o.status === '환불').length,
+    paid: useOverview ? overviewRows.filter((o) => o.payClass === '결제완료').length : views.filter((o) => o.pay === '결제완료').length,
+    gift: useOverview ? overviewRows.filter((o) => o.payClass === '증정').length : views.filter((o) => o.pay === '증정').length,
+    as: useOverview ? overviewRows.filter((o) => o.payClass === '무상 AS').length : views.filter((o) => o.pay === '무상 AS').length,
+    beta: useOverview ? overviewRows.filter((o) => o.payClass === '베타테스트').length : views.filter((o) => o.pay === '베타테스트').length,
+    unpaid: useOverview ? overviewRows.filter((o) => o.payClass === '미입금').length : views.filter((o) => o.pay === '미입금').length,
     post: views.filter((o) => o.ship === '우체국 택배').length,
   };
   const alerts: HqAlert[] = attention.map((a) => ({
@@ -212,10 +227,10 @@ export function buildHqModel(
     monthCount,
     topProducts,
     alerts,
-    matProgress: matProgressOf(orders, products),
-    sourceLabel: live ? '실제 주문관리 데이터' : '이 기기 주문 목록',
-    sourceDetail: synced ? `시트 동기화 ${synced}` : extras?.overviewOk || extras?.payOk ? '결제구분·주문 한눈에 읽음' : '시트 동기화 전 · 이 기기 목록',
-    live,
+    matProgress: matProgressOf(sheetOrders, products),
+    sourceLabel: useOverview ? '주문 한눈에' : live ? '시트 주문 동기화' : '시트 동기화 전',
+    sourceDetail: useOverview ? `주문 한눈에 ${overviewRows.length}건${synced ? ` · 시트 동기화 ${synced}` : ''}` : synced ? `시트 동기화 ${synced}` : '시트 동기화 전 · 샘플 숫자는 쓰지 않습니다',
+    live: live || useOverview,
   };
 }
 
