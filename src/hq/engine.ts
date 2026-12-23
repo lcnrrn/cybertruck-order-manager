@@ -121,6 +121,8 @@ function line3(a, b, color, lw) {
   ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = color; ctx.lineWidth = lw || 1; ctx.stroke();
 }
 function text3(x, y, z, str, opt = {}) {
+  // 휴대폰 전체 보기에서는 방 안 작은 글자가 겹치므로 간판만 남긴다. 방을 누르면 다시 보인다.
+  if (W < 720 && cam.zoom < .62) return;
   const p = P(x, y, z);
   ctx.save();
   ctx.font = (opt.weight || 700) + ' ' + ((opt.size || 12) * Math.max(.7, cam.zoom)) + 'px "Noto Sans CJK KR","Gothic A1",sans-serif';
@@ -353,7 +355,7 @@ function drawRobot(rb, t) {
     ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(bx + 5 * s, by, 2 * s, 8 * s);
   }
   // 이름표
-  if (rb.label && cam.zoom > .55) {
+  if (rb.label && cam.zoom > .55 && !(W < 720 && cam.zoom < .62)) {
     ctx.font = '700 ' + (10.5 * Math.max(.75, z)) + 'px "Noto Sans CJK KR",sans-serif';
     const w = ctx.measureText(rb.label).width + 10;
     const tagY = -74 * s + (rb.labelDy || 0);
@@ -887,24 +889,32 @@ function drawSigns(t) {
     design: ['디자인개발', (topProducts[0] ? ('판매 1위 ' + topProducts[0][0]) : '제품 모델 검토') + ' · 뒷자리 커버 호환'],
     mkt: ['홍보마케팅', '반응 수치 미기록 · 장식 화면'],
   };
+  const phone = W < 720;
+  const placed = [];
   ROOM_LIST.forEach(r => {
     const cx = r.x + r.w / 2, cy = r.y + (r.id === 'hub' ? -0.2 : -0.6);
     const top = r.id === 'hub' ? 6.2 : 5.3;
     const bob = Math.sin(t * 1.4 + r.x) * .08;
     const p = P(cx, cy, top + bob);
     const [title, sub] = info[r.id];
-    const compact = W < 720;
-    const z = compact ? Math.max(.42, cam.zoom) : Math.max(.7, cam.zoom);
-    ctx.save();
+    const compact = phone;
+    const z = compact ? .82 : Math.max(.7, cam.zoom);
     ctx.font = '800 ' + (15 * z) + 'px "Noto Sans CJK KR",sans-serif';
     const w1 = ctx.measureText(title).width;
     ctx.font = '500 ' + (11.5 * z) + 'px "Noto Sans CJK KR",sans-serif';
     const w2 = compact ? 0 : ctx.measureText(sub).width;
     const w = Math.max(w1, w2) + 26 * z, h = (compact ? 28 : 44) * z;
+    placed.push({ r, title, sub, compact, z, w, h, x: p[0], y: p[1], base: P(cx, cy, r.id === 'hub' ? 4.6 : 3.7) });
+  });
+  if (phone) separatePhoneSigns(placed);
+  placed.forEach(s => {
+    const { r, title, sub, compact, z, w, h } = s;
+    if (phone && (s.base[0] < -30 || s.base[0] > W + 30)) { r._sign = null; return; }
+    const p = [s.x, s.y];
+    ctx.save();
     // 연결선
-    const base = P(cx, cy, r.id === 'hub' ? 4.6 : 3.7);
     ctx.strokeStyle = alpha(r.accent, .5); ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.moveTo(p[0], p[1] + h / 2); ctx.lineTo(base[0], base[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(p[0], p[1] + h / 2); ctx.lineTo(s.base[0], s.base[1]); ctx.stroke(); ctx.setLineDash([]);
     const hov = hoverRoom === r.id || selectedRoom === r.id;
     ctx.shadowColor = r.accent; ctx.shadowBlur = (hov ? 24 : 12) * z;
     const g = ctx.createLinearGradient(0, p[1] - h / 2, 0, p[1] + h / 2);
@@ -924,6 +934,33 @@ function drawSigns(t) {
     r._sign = [p[0], p[1], w, h];
   });
 }
+function separatePhoneSigns(signs) {
+  const top = 208, bottom = H - 188, left = 8, right = W - 8;
+  for (let n = 0; n < 16; n++) {
+    for (let i = 0; i < signs.length; i++) {
+      for (let j = i + 1; j < signs.length; j++) {
+        const a = signs[i], b = signs[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ox = (a.w + b.w) / 2 + 6 - Math.abs(dx);
+        const oy = (a.h + b.h) / 2 + 6 - Math.abs(dy);
+        if (ox <= 0 || oy <= 0) continue;
+        if (ox < oy) {
+          const push = ox / 2 + .5;
+          const dir = dx === 0 ? (i % 2 ? 1 : -1) : Math.sign(dx);
+          a.x -= dir * push; b.x += dir * push;
+        } else {
+          const push = oy / 2 + .5;
+          const dir = dy === 0 ? (i % 2 ? 1 : -1) : Math.sign(dy);
+          a.y -= dir * push; b.y += dir * push;
+        }
+      }
+    }
+    for (const s of signs) {
+      s.x = Math.max(left + s.w / 2, Math.min(right - s.w / 2, s.x));
+      s.y = Math.max(top + s.h / 2, Math.min(bottom - s.h / 2, s.y));
+    }
+  }
+}
 
 /* ======================= 카메라 · 순회 ======================= */
 const focusPts = {
@@ -936,7 +973,11 @@ const focusPts = {
   mkt: { x: 17, y: 28, zoom: 1.4 },
 };
 function fitZoom() {
-  if (W < 720) return Math.max(.16, Math.min((W - 16) / 2540, (H - 280) / 1480));
+  if (W < 720) {
+    // 휴대폰은 폭에 맞춰 축소하지 않고, 위아래 빈 공간을 줄이도록 높이에 맞춘다. 옆 부서는 밀어서 본다.
+    const availH = Math.max(240, H - 210 - 196);
+    return Math.max(.26, Math.min(.34, availH / 1280));
+  }
   return Math.max(.34, Math.min((W - 60) / 2540, (H - 210) / 1340));
 }
 function focusOn(key, zoomOverride) {
@@ -947,7 +988,7 @@ function focusOn(key, zoomOverride) {
   const sx = (f.x - f.y) * TW * zoom, sy = (f.x + f.y) * TH * zoom;
   const panelShift = (key !== 'all' && (hooks.isPanelOpen() || selectedRoom)) ? (W < 720 ? 0 : -230) : 0;
   cam.tx = -sx + panelShift;
-  cam.ty = -sy + (key === 'all' ? (W < 720 ? 36 : 78) : key === 'hub' ? 96 : 78);
+  cam.ty = -sy + (key === 'all' ? (W < 720 ? -6 : 78) : key === 'hub' ? (W < 720 ? 28 : 96) : (W < 720 ? 24 : 78));
 }
 const tour = { on: true, idx: 0, last: -99, seq: ['all', 'hub', 'prod', 'logi', 'fin', 'design', 'mkt'] };
 function tourStep(t) {

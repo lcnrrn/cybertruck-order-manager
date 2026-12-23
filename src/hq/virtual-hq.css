@@ -149,3 +149,13 @@
   .hq-right { top: 148px; }
   .hq-hint { display: none; }
 }
+
+@media (max-width: 720px) {
+  .hq-top { gap: 6px; }
+  .hq-brand { padding: 6px 10px; }
+  .hq-left { top: 124px; max-height: 64px; width: min(220px, calc(100vw - 16px)); }
+  .hq-left h2 { margin-bottom: 4px; }
+  .hq-bottom { gap: 4px; }
+  .hq-manage, .hq-ctrls { padding: 4px; }
+  .hq-ctrls button, .hq-manage button { padding: 5px 8px; }
+}
