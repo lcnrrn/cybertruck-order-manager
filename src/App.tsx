@@ -263,6 +263,7 @@ export default function App() {
   const [sheet, setSheet] = useState<Sheet>('none');
   const [cmdOpen, setCmdOpen] = useState(false);
   const [editing, setEditing] = useState<Order | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const blacklist = useBlacklist();
   useEffect(() => {
     if (sheet === 'none') {
@@ -530,14 +531,30 @@ export default function App() {
       showToast('원주문을 찾을 수 없어요');
       return;
     }
+    setSheet('none');
+    setEditing(null);
+    setFilter('전체');
+    setPeriod({ preset: 'all' });
+    setQuery('');
+    setProductFilter(null);
     switchTab('orders');
-    if (!document.getElementById(`order-${id}`)) {
-      setFilter('전체');
-      setPeriod({ preset: 'all' });
-      setQuery('');
-    }
-    window.setTimeout(() => document.getElementById(`order-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    setHighlightId(id);
+    const scrollToCard = (tries: number) => {
+      const el = document.getElementById(`order-${id}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (tries < 24) window.setTimeout(() => scrollToCard(tries + 1), 50);
+    };
+    window.setTimeout(() => scrollToCard(0), 80);
   };
+
+  useEffect(() => {
+    if (!highlightId) return;
+    const t = window.setTimeout(() => setHighlightId(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [highlightId]);
 
   function handleFormSubmit(values: OrderFormValues) {
     if (editing) {
@@ -810,6 +827,7 @@ export default function App() {
           setSheet('as');
         }}
         onJump={jumpToOrder}
+        highlighted={highlightId === o.id}
       />
     ));
 
@@ -936,6 +954,7 @@ export default function App() {
           onOpen={(s) => setSheet(s)}
           onNew={openNew}
           onEdit={openEdit}
+          onJump={jumpToOrder}
           onFilter={(f) => {
             setFilter(f);
             switchTab('orders');
