@@ -30,6 +30,8 @@ import { useShopSettings } from '../shop';
 import { estimateBalance, useExpenseState } from '../balance';
 import { BalanceBreakdown } from './BalanceBreakdown';
 import { costPerGram, monthlyProfit, shipFeeOf } from '../profit';
+import { payClassOf } from '../attention';
+import type { SheetExtras } from '../google/sheetExtras';
 
 const DAY = 86400000;
 
@@ -63,16 +65,30 @@ interface Props {
   orders: Order[];
   products: Product[];
   filament: FilamentState;
+  extras: SheetExtras;
   postPending: number;
   smsPending: number;
   onGo: (tab: 'orders' | 'make' | 'sales' | 'customers') => void;
   onOpen: (sheet: 'epost' | 'shipsms' | 'tracking' | 'deposit' | 'filament') => void;
   onNew: () => void;
-  onEdit: (o: Order) => void;
+  onJump: (id: string) => void;
   onFilter: (f: '미입금' | '제작중' | '작업중') => void;
 }
 
-export function Dashboard({ orders, products, filament, postPending, smsPending, onGo, onOpen, onNew, onEdit, onFilter }: Props) {
+function overviewStatus(order: Order, extras: SheetExtras): Order['status'] {
+  const raw = extras.overviewById[order.id]?.status?.replace(/\s+/g, '') || '';
+  if (raw === '제작중' || raw === '대기' || raw === '완료' || raw === '환불') return raw;
+  return order.status;
+}
+
+function dashUnpaid(order: Order, products: Product[], extras: SheetExtras): boolean {
+  const pay = payClassOf(order, products, extras);
+  if (pay === '증정' || pay === '무상 AS' || pay === '베타테스트' || pay === '결제완료') return false;
+  if (pay === '미입금') return true;
+  return isUnpaid(order, products);
+}
+
+export function Dashboard({ orders, products, filament, extras, postPending, smsPending, onGo, onOpen, onNew, onJump, onFilter }: Props) {
   const images = useProductImages();
   const shop = useShopSettings();
   const cpg = costPerGram(shop, filament).value;
@@ -133,13 +149,14 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
         mk.total += amt;
         if (o.paid) mk.paid += amt;
       }
-      if (isUnpaid(o, products)) {
+      if (dashUnpaid(o, products, extras)) {
         unpaidCount += 1;
         unpaidSum += amt;
       }
-      if (o.status === '제작중') making += 1;
-      if (o.status === '대기') waiting += 1;
-      if (o.status === '대기' || o.status === '제작중') {
+      const status = overviewStatus(o, extras);
+      if (status === '제작중') making += 1;
+      if (status === '대기') waiting += 1;
+      if (status === '대기' || status === '제작중') {
         const prog = orderItemProgress(o, names);
         for (const p of prog) {
           itemsDone += p.done;
@@ -163,7 +180,7 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
       todayCount, perDay, monthRev, cumulative, change, making, waiting, unpaidCount, unpaidSum, readyToShip,
       itemsDone, itemsTotal, months, recent, rankRows, lowStock, makeMin: pendingMinutes(orders, products),
     };
-  }, [orders, products, filament]);
+  }, [orders, products, filament, extras]);
 
   const shipWait = d.readyToShip + postPending + smsPending;
   const hour = new Date().getHours();
@@ -312,9 +329,9 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
           ) : (
             <ul className="recent">
               {d.recent.map((o) => {
-                const st = statusPill(o);
+                const st = statusPill({ ...o, status: overviewStatus(o, extras) });
                 return (
-                  <li key={o.id} onClick={() => onEdit(o)} role="button">
+                  <li key={o.id} onClick={() => onJump(o.id)} role="button">
                     <span className="avatar" style={{ background: avatarColor(o.name || '?') }}>{(o.name || '?').slice(0, 1)}</span>
                     <span className="rmain">
                       <b>{o.name || '(이름 없음)'}</b>
@@ -322,7 +339,7 @@ export function Dashboard({ orders, products, filament, postPending, smsPending,
                     </span>
                     <span className="rside">
                       <span className={`pill ${st.cls}`}>{st.label}</span>
-                      <small>{isUnpaid(o, products) ? <span className="unpaid-txt">미입금</span> : null} {formatWon(orderAmount(o, products))}</small>
+                      <small>{dashUnpaid(o, products, extras) ? <span className="unpaid-txt">미입금</span> : null} {formatWon(orderAmount(o, products))}</small>
                     </span>
                   </li>
                 );

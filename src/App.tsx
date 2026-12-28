@@ -47,7 +47,7 @@ import { LockedBanner, SyncGate } from './components/SyncGate';
 import { PullToRefresh } from './components/PullToRefresh';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { notifyEpost } from './epostNotify';
-import { VirtualHQ } from './components/VirtualHQ';
+import { Dashboard } from './components/Dashboard';
 import { useSheetExtras } from './hooks/useSheetExtras';
 import { DepositMatch } from './components/DepositMatch';
 import { PrintQueue } from './components/PrintQueue';
@@ -542,7 +542,10 @@ export default function App() {
     const scrollToCard = (tries: number) => {
       const el = document.getElementById(`order-${id}`);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const sticky = document.querySelector('.sticky-top');
+        const headerH = sticky instanceof HTMLElement ? sticky.getBoundingClientRect().height : 0;
+        const top = window.scrollY + el.getBoundingClientRect().top - headerH - 16;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         return;
       }
       if (tries < 24) window.setTimeout(() => scrollToCard(tries + 1), 50);
@@ -832,8 +835,8 @@ export default function App() {
     ));
 
   return (
-    <div className={`app view-card tabbed tab-${tab}${tab === 'home' ? ' hq-home' : ''}${google.locked ? ' is-locked' : ''}`} onClickCapture={onLockCapture} onChangeCapture={onLockCapture}>
-      <PullToRefresh onRefresh={() => void refreshAll()} disabled={sheet !== 'none' || tab === 'home'} />
+    <div className={`app view-card tabbed tab-${tab}${google.locked ? ' is-locked' : ''}`} onClickCapture={onLockCapture} onChangeCapture={onLockCapture}>
+      <PullToRefresh onRefresh={() => void refreshAll()} disabled={sheet !== 'none'} />
       {appUpdate.available ? (
         <button type="button" className="update-banner" onClick={() => void appUpdate.apply()}>
           {appUpdate.stuck ? '새 버전을 못 불러왔어요 · 앱을 완전히 닫았다 다시 열어 주세요' : `새 버전이 있어요 · 업데이트${google.dirty ? ' (고친 내용은 새 버전에서 저장돼요)' : ''}`}
@@ -943,24 +946,26 @@ export default function App() {
       ) : null}
 
       {tab === 'home' && (
-        <VirtualHQ
-          orders={orders}
-          products={products}
-          extras={extras}
-          lastSyncAt={google.lastSyncAt}
-          connected={google.connected}
-          locked={google.locked}
-          onGo={(t) => switchTab(t)}
-          onOpen={(s) => setSheet(s)}
-          onNew={openNew}
-          onEdit={openEdit}
-          onJump={jumpToOrder}
-          onFilter={(f) => {
-            setFilter(f);
-            switchTab('orders');
-          }}
-          onRefresh={() => void refreshAll()}
-        />
+        <main className="tab-page" data-lock-zone>
+          <Dashboard
+            orders={orders}
+            products={products}
+            filament={filament}
+            extras={extras}
+            postPending={postPending}
+            smsPending={smsPending}
+            onGo={(t) => switchTab(t)}
+            onOpen={(s) => {
+              setSheet(s);
+            }}
+            onNew={openNew}
+            onJump={jumpToOrder}
+            onFilter={(f) => {
+              setFilter(f);
+              switchTab('orders');
+            }}
+          />
+        </main>
       )}
 
       {tab === 'orders' && (
