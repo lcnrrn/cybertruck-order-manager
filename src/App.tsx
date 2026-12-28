@@ -542,7 +542,10 @@ export default function App() {
     const scrollToCard = (tries: number) => {
       const el = document.getElementById(`order-${id}`);
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const sticky = document.querySelector('.sticky-top');
+        const headerH = sticky instanceof HTMLElement ? sticky.getBoundingClientRect().height : 0;
+        const top = window.scrollY + el.getBoundingClientRect().top - headerH - 16;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         return;
       }
       if (tries < 24) window.setTimeout(() => scrollToCard(tries + 1), 50);
