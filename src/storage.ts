@@ -1,6 +1,7 @@
 import { parseShipments } from './shipments';
 import { parseRefunds } from './refunds';
 import type { Order, OrderStatus } from './types';
+import { parseInbound } from './inboundRecord';
 import { STORAGE_KEY } from './types';
 import { SAMPLE_ORDERS } from './sampleData';
 
@@ -60,6 +61,7 @@ export function normalizeOrder(raw: unknown): Order | null {
     orderType: o.orderType === 'as' ? 'as' : undefined,
     parentId: o.orderType === 'as' && typeof o.parentId === 'string' && o.parentId.trim() ? o.parentId.trim() : undefined,
     asReason: o.orderType === 'as' && typeof o.asReason === 'string' && o.asReason.trim() ? o.asReason.trim() : undefined,
+    inbound: parseInbound(o.inbound),
     createdAt,
     updatedAt,
   };

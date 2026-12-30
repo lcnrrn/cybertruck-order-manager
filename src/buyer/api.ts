@@ -5,6 +5,7 @@ export const apiReady = (): boolean => /^https:\/\/script\.google\.com\//.test(A
 export interface SubmitBody {
   name: string; nick: string; phone: string; address: string; payer: string; memo: string;
   items: Record<string, number>; agree: boolean; website: string;
+  utm_source?: string; utm_medium?: string; utm_campaign?: string; referrer?: string;
 }
 export async function submitOrder(b: SubmitBody): Promise<{ ok: boolean; error?: string; orderNo?: string; total?: number }> {
   // text/plain → 브라우저 사전요청(CORS preflight) 없이 Apps Script 로 보냄

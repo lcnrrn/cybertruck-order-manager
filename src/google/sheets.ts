@@ -6,6 +6,7 @@ import type { Order, OrderStatus } from '../types';
 import { isSampleOrderId, isSampleOnly } from '../storage';
 import { dropDeleted, loadDeleted } from '../deletedOrders';
 import { ORDERS_HEADERS, ORDERS_SHEET_NAME, getSheetId } from './config';
+import { parseInbound } from '../inboundRecord';
 
 const API = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -131,6 +132,7 @@ export function orderToRow(o: Order): string[] {
       ot: o.orderType === 'as' ? 'as' : undefined,
       pid: o.orderType === 'as' ? o.parentId : undefined,
       ar: o.orderType === 'as' ? o.asReason : undefined,
+      src: o.inbound,
       x: { a: o.amount, pd: o.paid ? 1 : undefined, pa: o.paidAt, fg: o.filamentG, fa: o.filamentAt, fu: o.filamentUse, fp: o.filamentPick, fb: o.filamentBase },
     }),
   ];
@@ -238,13 +240,15 @@ function parseFilamentCol(raw: string | undefined): Pick<Order, 'filamentUse' | 
   }
 }
 
-function parseProgressCol(raw: string | undefined, id: string): Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason'> {
+function parseProgressCol(raw: string | undefined, id: string): Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason' | 'inbound'> {
   const t = String(raw ?? '').trim();
   if (!t) return {};
   try {
-    const j = JSON.parse(t) as { i?: unknown; s?: unknown; d?: unknown; p?: unknown; g?: unknown; sh?: unknown; rf?: unknown; ot?: unknown; pid?: unknown; ar?: unknown };
+    const j = JSON.parse(t) as { i?: unknown; s?: unknown; d?: unknown; p?: unknown; g?: unknown; sh?: unknown; rf?: unknown; ot?: unknown; pid?: unknown; ar?: unknown; src?: unknown };
     if (j.i !== id) return {};
-    const out: Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason'> = {};
+    const out: Pick<Order, 'seq' | 'doneMap' | 'prices' | 'filamentGrams' | 'shipments' | 'refunds' | 'orderType' | 'parentId' | 'asReason' | 'inbound'> = {};
+    const inbound = parseInbound(j.src);
+    if (inbound) out.inbound = inbound;
     if (j.ot === 'as') {
       out.orderType = 'as';
       if (typeof j.pid === 'string' && j.pid.trim()) out.parentId = j.pid.trim();
@@ -424,7 +428,7 @@ export async function patchOrders(accessToken: string, orders: Order[]): Promise
 }
 
 /** 시트 L~R 열에 해당하는 주문 필드 */
-const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds', 'orderType', 'parentId', 'asReason'] as const;
+const DETAIL_KEYS = ['amount', 'paid', 'paidAt', 'filamentG', 'filamentAt', 'filamentUse', 'filamentBase', 'filamentPick', 'seq', 'doneMap', 'prices', 'filamentGrams', 'shipments', 'refunds', 'orderType', 'parentId', 'asReason', 'inbound'] as const;
 
 function stripPartial(o: Order): Order {
   if (!o._partial && !o._legacy) return o;
@@ -470,6 +474,7 @@ export function mergeByUpdatedAt(local: Order[], remote: Order[]): Order[] {
     if (!o._partial) {
       const sh = mergeShipments(next.shipments, existing.shipments);
       if (sh) next.shipments = sh;
+      if (!next.inbound && existing.inbound) next.inbound = existing.inbound;
     }
     map.set(o.id, next);
   }
